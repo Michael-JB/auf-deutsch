@@ -1,0 +1,10 @@
+{
+  "name": "auf-deutsch",
+  "private": true,
+  "type": "module",
+  "description": "Spaced-repetition German vocabulary trainer. No dependencies, no build step.",
+  "scripts": {
+    "test": "node --test",
+    "start": "python3 -m http.server 8000"
+  }
+}
