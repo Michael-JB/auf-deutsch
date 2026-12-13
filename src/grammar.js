@@ -38,6 +38,7 @@ function akkusativ(kind) {
       hint: `${table.hint} ${noun.en.split(";")[0].replace(/ \(.*\)$/, "")}`,
       options: table.options,
       answer: table[noun.article],
+      noun: `${noun.article} ${noun.de}`,
     };
   };
 }
@@ -56,16 +57,31 @@ function modalOrder(words, random) {
   };
 }
 
-/** In teaching order. `en` is the card's title. */
+/**
+ * In teaching order. `en` names the card (it is not shown while asking, as it
+ * would give the answer away); `explain` is shown with the answer.
+ */
 export const RULES = [
-  { id: "g-akk-definite", en: "Akkusativ: der → den", make: akkusativ("definite") },
-  { id: "g-modal-order", en: "Modal verbs: infinitive at the end", make: modalOrder },
-  { id: "g-akk-indefinite", en: "Akkusativ: ein → einen", make: akkusativ("indefinite") },
-  { id: "g-akk-kein", en: "Akkusativ: kein → keinen", make: akkusativ("kein") },
+  {
+    id: "g-akk-definite", en: "Akkusativ: der → den", make: akkusativ("definite"),
+    explain: "Akkusativ: der becomes den. die and das stay the same.",
+  },
+  {
+    id: "g-modal-order", en: "Modal verbs: word order", make: modalOrder,
+    explain: "The modal verb comes second; the other verb goes to the end, unchanged.",
+  },
+  {
+    id: "g-akk-indefinite", en: "Akkusativ: ein → einen", make: akkusativ("indefinite"),
+    explain: "Akkusativ: ein becomes einen for der-words. eine and ein (das-words) stay the same.",
+  },
+  {
+    id: "g-akk-kein", en: "Akkusativ: kein → keinen", make: akkusativ("kein"),
+    explain: "Akkusativ: kein becomes keinen for der-words. keine and kein (das-words) stay the same.",
+  },
 ];
 
 /** Entries to add to the card list, alongside the words. */
-export const grammarCards = () => RULES.map(({ id, en }) => ({ id, kind: "grammar", pos: "grammar", en }));
+export const grammarCards = () => RULES.map(({ id, en, explain }) => ({ id, kind: "grammar", pos: "grammar", en, explain }));
 
 /** A fresh example for a grammar card. `words` maps id → word. */
 export function example(cardId, words, random = Math.random) {

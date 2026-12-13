@@ -93,16 +93,16 @@ function cardContent(card, s) {
 
   if (card.kind === "grammar") {
     const ex = s.draw.example;
-    const title = h("p", { class: "sub" }, word.en);
+    const why = h("p", { class: "sub" }, word.explain);
     if (ex.ask === "tap") {
       return {
-        prompt: [title, h("p", { class: "english" }, `${ex.before} ___ ${ex.after}`), h("p", { class: "sub" }, ex.hint)],
+        prompt: [h("p", { class: "english" }, `${ex.before} ___ ${ex.after}`), h("p", { class: "sub" }, ex.hint)],
         options: ex.options,
         answer: ex.answer,
-        body: h("p", { class: "german" }, `${ex.before} `, mark(ex.answer), ` ${ex.after}`),
+        body: [h("p", { class: "german" }, `${ex.before} `, mark(ex.answer), ` ${ex.after}`), h("p", { class: "sub" }, `(${ex.noun})`), why],
       };
     }
-    return { prompt: [title, h("p", { class: "english" }, ex.prompt)], body: h("p", { class: "german" }, ex.answer) };
+    return { prompt: h("p", { class: "english" }, ex.prompt), body: [h("p", { class: "german" }, ex.answer), why] };
   }
 
   if (word.pos === "noun") {
