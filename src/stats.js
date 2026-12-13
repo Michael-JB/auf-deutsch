@@ -3,9 +3,10 @@
 import { KNOWN_STABILITY_DAYS, cardStatus } from "./model.js";
 import { addDays, dayKey, dayStart } from "./time.js";
 
+/** Words only: grammar cards are not counted. */
 export function countByStatus(cards) {
   const counts = { new: 0, learning: 0, known: 0 };
-  for (const card of cards.values()) counts[cardStatus(card)]++;
+  for (const card of cards.values()) if (card.kind === "word") counts[cardStatus(card)]++;
   return counts;
 }
 
@@ -36,6 +37,7 @@ export function knownOverTime(cards, now, days = 90) {
   for (let i = days - 1; i >= 0; i--) ends.push(addDays(dayStart(now), -i + 1));
   const known = new Array(days).fill(0);
   for (const card of cards.values()) {
+    if (card.kind !== "word") continue;
     let r = 0;
     let stability = 0;
     ends.forEach((end, i) => {

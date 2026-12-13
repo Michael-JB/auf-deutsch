@@ -7,7 +7,7 @@
 
 export const PERSONS = ["ich", "du", "er", "wir", "ihr", "Sie"];
 export const PERSON_LABELS = ["ich", "du", "er/sie/es", "wir", "ihr", "sie/Sie"];
-const REFLEXIVE = ["mich", "dich", "sich", "uns", "euch", "sich"];
+export const REFLEXIVE = ["mich", "dich", "sich", "uns", "euch", "sich"];
 
 // Present (and, where it is what people say, Präteritum) of irregular verbs.
 const IRREGULAR = {

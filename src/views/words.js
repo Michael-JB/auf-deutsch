@@ -10,7 +10,7 @@ const view = { filter: "all", query: "" }; // kept between renders
 const label = (word) => (word.pos === "noun" ? `${word.article} ${word.de}` : word.de);
 
 export function wordsView(app) {
-  const all = [...app.cards.values()].sort((a, b) => a.rank - b.rank);
+  const all = [...app.cards.values()].filter((c) => c.kind === "word").sort((a, b) => a.rank - b.rank);
   const list = h("ul", { class: "word-list" });
 
   const update = () => {

@@ -12,6 +12,15 @@ Regular, stem-changing, separable and reflexive verbs follow rules. Truly
 irregular verbs (sein, haben, werden, wissen, tun, modals) are listed in full,
 with the simple past for sein, haben and the modals.
 
+## Grammar
+
+`src/grammar.js` defines one card per rule. Each review draws a fresh example
+from the word list, so you learn the rule rather than the sentences. Case
+rules are tapped and checked by the app (*Ich brauche ___ Termin.* → den);
+word-order rules are said and self-graded (*du · müssen · aufstehen*).
+Grammar cards have their own allowance of 2 new a day and are not counted
+as words in Progress.
+
 ## Event log
 
 Nothing derived is stored. Each answer is an event:

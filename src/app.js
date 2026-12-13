@@ -2,6 +2,7 @@
 // between views and runs sync. Views are plain functions (app) => element.
 
 import { h, toast } from "./dom.js";
+import { grammarCards } from "./grammar.js";
 import { buildCards } from "./model.js";
 import { openStore } from "./store.js";
 import { gitHub, monthOf, sync } from "./sync.js";
@@ -30,6 +31,7 @@ const app = {
   store: null,
   deviceId: null,
   seed: [],
+  wordsById: new Map(), // for grammar examples
   events: [],
   cards: new Map(),
   settings: { ...DEFAULT_SETTINGS },
@@ -50,7 +52,7 @@ const app = {
   },
 
   rebuild() {
-    this.cards = buildCards(this.seed, this.events);
+    this.cards = buildCards([...this.seed, ...grammarCards()], this.events);
   },
 
   async saveSettings(patch) {
@@ -139,6 +141,7 @@ async function main() {
     app.store.allEvents(),
   ]);
   app.seed = seed;
+  app.wordsById = new Map(seed.map((w) => [w.id, w]));
   app.events = events;
   app.rebuild();
 

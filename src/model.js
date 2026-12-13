@@ -33,14 +33,14 @@ export function dueAt(memory, retention) {
 }
 
 /**
- * @param {Array} words  entries of data/words.json, in teaching order
+ * @param {Array} words  entries of data/words.json, then grammar cards, in teaching order
  * @param {Array} events the merged event log, any order
  * @returns {Map<string, Card>}
  */
 export function buildCards(words, events, { retention = 0.9 } = {}) {
   const cards = new Map();
-  words.forEach(({ id, ...word }, rank) => {
-    cards.set(id, { id, word, rank, memory: null, due: null, firstReviewAt: null, reviews: [] });
+  words.forEach(({ id, kind = "word", ...word }, rank) => {
+    cards.set(id, { id, kind, word, rank, memory: null, due: null, firstReviewAt: null, reviews: [] });
   });
 
   for (const e of [...events].sort(compareEvents)) {
@@ -61,18 +61,22 @@ export function cardStatus(card) {
 
 /**
  * The cards to practise now: everything due (least likely to be remembered
- * first), plus today's allowance of new cards spread evenly through them.
+ * first), plus today's allowance of new words and new grammar cards, spread
+ * evenly through them.
  */
-export function buildSession(cards, now, { newPerDay = 10 } = {}) {
+export function buildSession(cards, now, { newPerDay = 10, newGrammarPerDay = 2 } = {}) {
   const all = [...cards.values()];
   const recall = (c) => fsrs.retrievability((now - c.memory.lastReview) / DAY_MS, c.memory.stability);
   const due = all.filter((c) => c.memory && c.due <= now).sort((a, b) => recall(a) - recall(b));
 
-  const introducedToday = all.filter((c) => c.firstReviewAt >= dayStart(now)).length;
-  const fresh = all
-    .filter((c) => !c.memory)
-    .sort((a, b) => a.rank - b.rank)
-    .slice(0, Math.max(0, newPerDay - introducedToday));
+  const newOf = (kind, limit) => {
+    const introducedToday = all.filter((c) => c.kind === kind && c.firstReviewAt >= dayStart(now)).length;
+    return all
+      .filter((c) => c.kind === kind && !c.memory)
+      .sort((a, b) => a.rank - b.rank)
+      .slice(0, Math.max(0, limit - introducedToday));
+  };
+  const fresh = [...newOf("grammar", newGrammarPerDay), ...newOf("word", newPerDay)];
 
   const session = [];
   const gap = fresh.length ? Math.max(1, Math.floor(due.length / fresh.length)) : Infinity;
