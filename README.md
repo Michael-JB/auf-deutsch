@@ -17,4 +17,4 @@ npm test    # unit tests
 npm start   # http://localhost:8000
 ```
 
-Never change an existing `id` in `data/words.json`.
+To add words, see [CLAUDE.md](CLAUDE.md).
