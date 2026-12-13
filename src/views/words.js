@@ -50,7 +50,7 @@ export function wordView(app, id) {
 
   let forms = null;
   if (word.pos === "noun") {
-    forms = word.plural && h("p", { class: "sub" }, `die ${word.plural}`);
+    forms = word.plural && h("p", { class: "sub" }, `Plural: die ${word.plural}`);
   } else if (word.pos === "verb") {
     const { present, perfekt, past } = conjugate(word);
     forms = [

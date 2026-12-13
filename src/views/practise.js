@@ -104,7 +104,7 @@ function cardContent(card, s) {
       answer: word.article,
       body: [
         h("p", { class: "german" }, mark(word.article), ` ${word.de}`),
-        word.plural && h("p", { class: "sub" }, `die ${word.plural}`),
+        word.plural && h("p", { class: "sub" }, `Plural: die ${word.plural}`),
         note,
       ],
     };
