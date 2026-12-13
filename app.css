@@ -90,16 +90,16 @@ input {
 label { display: block; font-size: 15px; color: var(--sub); margin: 16px 0 6px; }
 label:first-child { margin-top: 0; }
 
-.sync-row { display: flex; align-items: center; gap: 12px; margin-bottom: 20px; }
-.sync-row button { flex: 1; }
-.sync-icon {
-  width: 48px; height: 48px; flex: none; border-radius: 50%;
-  display: grid; place-items: center; font-size: 22px; font-weight: 700;
-  background: var(--border); color: var(--sub);
+/* iOS-style grouped list. */
+.group { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; margin-bottom: 24px; }
+.group-row {
+  display: flex; justify-content: space-between; align-items: center;
+  width: 100%; min-height: 48px; padding: 0 14px;
+  border: 0; border-radius: 0; background: none; font: inherit; color: var(--text); text-align: left;
 }
-.sync-icon.ok { background: var(--right); color: var(--surface); }
-.sync-icon.error { background: var(--wrong); color: var(--surface); }
-p.error { margin: -12px 0 16px; overflow-wrap: anywhere; }
+.group-row + .group-row { border-top: 1px solid var(--border); }
+.group-row.link { color: var(--accent); }
+.footnote { font-size: 13px; margin: -18px 4px 24px; overflow-wrap: anywhere; }
 
 nav#tabs {
   display: flex;

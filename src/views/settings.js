@@ -22,17 +22,16 @@ export function settingsView(app) {
     app.render();
   };
 
-  // A small icon says it all; only a failure needs words.
-  const state = !app.syncConfigured() ? "off" : sync.state === "error" ? "error" : sync.lastSync ? "ok" : "off";
-  const icon = { ok: "✓", error: "!", off: "–" }[state];
-  const title = { ok: `Synced ${sync.lastSync ? relativeTime(sync.lastSync) : ""}`, error: "Sync failed", off: "Sync off" }[state];
+  const failed = app.syncConfigured() && sync.state === "error";
+  const value = !app.syncConfigured() ? "Off" : failed ? "Failed"
+    : sync.state === "syncing" ? "Syncing…" : sync.lastSync ? relativeTime(sync.lastSync) : "Never";
 
   return h("section", {},
-    h("div", { class: "sync-row" },
-      h("span", { class: `sync-icon ${state}`, title, "aria-label": title }, icon),
-      h("button", { onclick: syncNow, disabled: !app.syncConfigured() }, "Sync now"),
+    h("div", { class: "group" },
+      h("div", { class: "group-row" }, h("span", {}, "Last synced"), h("span", { class: failed ? "error" : "sub" }, value)),
+      h("button", { class: "group-row link", onclick: syncNow, disabled: !app.syncConfigured() }, "Sync now"),
     ),
-    state === "error" && h("p", { class: "sub error" }, sync.message),
+    failed && h("p", { class: "footnote error" }, sync.message),
     h("form", { onsubmit: save },
       h("label", { for: "repo" }, "Data repository"),
       repo,
