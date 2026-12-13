@@ -16,8 +16,10 @@ const RETRY_AFTER = 3; // a forgotten card comes back after this many others
  * `retries` are forgotten cards to ask again once `shown` reaches `at`.
  * `draw` is the random part of the current card: { person } for a verb,
  * { example } for a grammar card. It is kept so re-renders don't change it.
+ * `anim` is a one-shot animation class for the next render only ("enter",
+ * "reveal", "good", "again"), so a re-render (e.g. after sync) doesn't replay it.
  */
-const newSession = () => ({ shown: 0, retries: [], current: null, revealed: false, tapped: null, draw: null });
+const newSession = () => ({ shown: 0, retries: [], current: null, revealed: false, tapped: null, draw: null, anim: null, leaving: false });
 
 function pickCard(app, s) {
   const retry = s.retries.find((r) => r.at <= s.shown);
@@ -42,8 +44,13 @@ function drawFor(app, card) {
   return {};
 }
 
-async function answer(app, card, result) {
+/** Play the card's exit animation, then record the answer and show the next card. */
+async function answer(app, card, result, el) {
   const s = app.session;
+  if (s.leaving) return;
+  s.leaving = true;
+  await playExit(el, result);
+  s.leaving = false;
   const extra = { ...(s.tapped && { article: s.tapped }), ...(s.draw.person && { person: s.draw.person }) };
   await app.record("review", { card: card.id, result, ...extra });
   s.shown++;
@@ -52,21 +59,32 @@ async function answer(app, card, result) {
   app.render();
 }
 
+const playExit = (el, result) => new Promise((resolve) => {
+  if (!el || matchMedia("(prefers-reduced-motion: reduce)").matches) return resolve();
+  el.addEventListener("animationend", (e) => e.target === el && resolve());
+  setTimeout(resolve, 600); // in case the animation never runs
+  el.classList.add(`exit-${result}`);
+});
+
 export function practiseView(app) {
   app.session ??= newSession();
   const s = app.session;
   if (!s.current) {
     const card = pickCard(app, s);
     if (!card) return doneView(app);
-    Object.assign(s, { current: card.id, draw: drawFor(app, card) });
+    Object.assign(s, { current: card.id, draw: drawFor(app, card), anim: "enter" });
   }
   const card = app.cards.get(s.current);
+  const anim = s.anim;
+  s.anim = null;
 
+  const { prompt, options, answer: correct, body } = cardContent(card, s);
   const reveal = (tapped = null) => {
-    Object.assign(s, { revealed: true, tapped });
+    const anim = !tapped ? "reveal" : tapped === correct ? "good" : "again";
+    Object.assign(s, { revealed: true, tapped, anim });
     app.render();
   };
-  const { prompt, options, answer: correct, body } = cardContent(card, s);
+  const done = (result) => (e) => answer(app, card, result, e.currentTarget.closest(".card"));
 
   let controls;
   if (!s.revealed) {
@@ -74,21 +92,22 @@ export function practiseView(app) {
       ? h("div", { class: "actions" }, options.map((o) => h("button", { onclick: () => reveal(o) }, o)))
       : h("div", { class: "actions" }, h("button", { class: "primary", onclick: () => reveal() }, "Show"));
   } else if (options && s.tapped !== correct) {
-    controls = h("div", { class: "actions" }, h("button", { class: "primary", onclick: () => answer(app, card, "again") }, "Continue"));
+    controls = h("div", { class: "actions" }, h("button", { class: "primary", onclick: done("again") }, "Continue"));
   } else if (card.kind === "grammar" && options) {
     // A right tap is the whole answer: nothing to self-grade.
-    controls = h("div", { class: "actions" }, h("button", { class: "primary", onclick: () => answer(app, card, "good") }, "Continue"));
+    controls = h("div", { class: "actions" }, h("button", { class: "primary", onclick: done("good") }, "Continue"));
   } else {
     controls = h("div", { class: "actions" },
-      h("button", { onclick: () => answer(app, card, "again") }, "Forgot"),
-      h("button", { class: "primary", onclick: () => answer(app, card, "good") }, "Got it"),
+      h("button", { onclick: done("again") }, "Forgot"),
+      h("button", { class: "primary", onclick: done("good") }, "Got it"),
     );
   }
 
   // Once revealed, a noun's card is tinted by gender, to build an association.
   const gender = s.revealed && card.word.pos === "noun" ? `gender-${card.word.article}` : null;
+  const classes = ["card", gender, anim].filter(Boolean).join(" ");
   return h("section", {},
-    h("div", { class: gender ? `card ${gender}` : "card" }, prompt, s.revealed && h("div", { class: "answer" }, body), controls));
+    h("div", { class: classes }, prompt, s.revealed && h("div", { class: "answer" }, body), controls));
 }
 
 /** What a card shows: its prompt, optional tap options and the answer side. */

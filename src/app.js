@@ -69,7 +69,10 @@ const app = {
     const [route, param] = location.hash.slice(1).split("/");
     const tab = TABS.find(([id]) => id === route);
     const main = document.getElementById("main");
-    main.replaceChildren(route === "word" ? wordView(this, decodeURIComponent(param)) : (tab ?? TABS[0])[2](this));
+    const view = route === "word" ? wordView(this, decodeURIComponent(param)) : (tab ?? TABS[0])[2](this);
+    if (location.hash !== this.lastHash) view.classList.add("view-in"); // fade only on navigation
+    this.lastHash = location.hash;
+    main.replaceChildren(view);
     const active = route === "word" ? "words" : (tab ?? TABS[0])[0];
     for (const button of document.querySelectorAll("#tabs button")) {
       button.classList.toggle("active", button.dataset.tab === active);
