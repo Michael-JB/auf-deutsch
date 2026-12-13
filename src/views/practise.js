@@ -33,7 +33,9 @@ async function answer(app, card, result) {
   const extra = { ...(s.tapped && { article: s.tapped }), ...(s.draw.person && { person: s.draw.person }) };
   await app.record("review", { card: card.id, result, ...extra });
   s.queue.shift();
-  if (result === "again") {
+  // Retry a forgotten card after a few others. If none are left, don't show
+  // it again straight away: it is already scheduled for later today.
+  if (result === "again" && s.queue.length) {
     s.queue.splice(Math.min(REQUEUE_GAP, s.queue.length), 0, card.id);
     s.total++;
   }
