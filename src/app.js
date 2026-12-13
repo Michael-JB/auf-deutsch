@@ -15,7 +15,6 @@ const DEFAULT_SETTINGS = {
   repo: "Michael-JB/auf-deutsch-db", // "owner/name" of the private data repo
   branch: "main",
   token: "",
-  newPerDay: 10,
 };
 
 const TABS = [
@@ -35,7 +34,7 @@ const app = {
   events: [],
   cards: new Map(),
   settings: { ...DEFAULT_SETTINGS },
-  session: null, // the practise queue, see views/practise.js
+  session: null, // practise state, see views/practise.js
   sync: { state: "off", message: "", lastSync: null },
 
   /** Append an event to the log and update everything derived from it. */

@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { RULES, example } from "../src/grammar.js";
-import { buildCards, buildSession } from "../src/model.js";
+import { WORDS_PER_GRAMMAR_CARD, buildCards, nextCard } from "../src/model.js";
 import { grammarCards } from "../src/grammar.js";
 
 const words = JSON.parse(readFileSync(new URL("../data/words.json", import.meta.url)));
@@ -40,9 +40,16 @@ test("modal sentences put the infinitive last, reflexive pronoun after the modal
   assert.equal(example("g-modal-order", byId, seq(3 / 6, 0, 16 / 28)).answer, "Wir können uns anmelden.");
 });
 
-test("grammar cards have their own daily allowance of two", () => {
-  const cards = buildCards([...words, ...grammarCards()], []);
-  const session = buildSession(cards, Date.now(), { newPerDay: 10 });
-  assert.equal(session.filter((c) => c.kind === "grammar").length, 2);
-  assert.equal(session.filter((c) => c.kind === "word").length, 10);
+test("a new grammar card comes up after every few new words", () => {
+  const all = [...words, ...grammarCards()];
+  const T0 = Date.UTC(2026, 0, 1);
+  const kinds = [];
+  const events = [];
+  for (let i = 0; i < 2 * (WORDS_PER_GRAMMAR_CARD + 1); i++) {
+    const card = nextCard(buildCards(all, events), T0);
+    kinds.push(card.kind);
+    events.push({ id: `e${i}`, at: T0 + i, type: "review", card: card.id, result: "good" });
+  }
+  const w = Array(WORDS_PER_GRAMMAR_CARD).fill("word");
+  assert.deepEqual(kinds, [...w, "grammar", ...w, "grammar"]);
 });

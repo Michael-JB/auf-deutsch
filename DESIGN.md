@@ -18,8 +18,8 @@ with the simple past for sein, haben and the modals.
 from the word list, so you learn the rule rather than the sentences. Case
 rules are tapped and checked by the app (*Ich brauche ___ Termin.* → den);
 word-order rules are said and self-graded (*du · müssen · aufstehen*).
-Grammar cards have their own allowance of 2 new a day and are not counted
-as words in Progress.
+A new grammar card comes up after every 5 new words. Grammar cards are not
+counted as words in Progress.
 
 ## Event log
 
@@ -49,7 +49,11 @@ data repo, with *Contents: read/write*.
 FSRS-5 with default weights (`src/fsrs.js`). A card is due when predicted
 recall falls to 90%. Intervals of a day or more snap to whole days, and a
 day starts at 4am. *Forgot* (or a wrong article) is Again: the card comes back
-three cards later. *Got it* is Good. A session holds every due card plus up to
-10 new words a day.
+three cards later. *Got it* is Good, or Easy the first time a card is seen,
+since you knew it already.
+
+There is no daily limit. The next card is always the due card least likely
+to be remembered, and a new card only when nothing is due, so a pile of
+reviews slows down new words on its own.
 
 "Known" means stability ≥ 21 days: you would still recall it in three weeks.

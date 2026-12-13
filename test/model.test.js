@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { DAY_MS } from "../src/fsrs.js";
-import { buildCards, buildSession, cardStatus } from "../src/model.js";
+import { buildCards, cardStatus, nextCard } from "../src/model.js";
 
 const T0 = new Date(2026, 0, 5, 12).getTime(); // local noon
 const words = [
@@ -12,10 +12,10 @@ const words = [
 let n = 0;
 const review = (card, at, result) => ({ id: `e${String(n++).padStart(4, "0")}`, at, device: "t", type: "review", card, result });
 
-test("unreviewed words are new and come in list order", () => {
-  const cards = buildCards(words, []);
-  assert.deepEqual(buildSession(cards, T0).map((c) => c.id), ["haus", "gehen", "gross"]);
-  assert.equal(cardStatus(cards.get("haus")), "new");
+test("new words come in list order", () => {
+  assert.equal(nextCard(buildCards(words, []), T0).id, "haus");
+  assert.equal(nextCard(buildCards(words, [review("haus", T0, "good")]), T0).id, "gehen");
+  assert.equal(cardStatus(buildCards(words, []).get("haus")), "new");
 });
 
 test("replay order is by time, not by array order", () => {
@@ -24,9 +24,9 @@ test("replay order is by time, not by array order", () => {
   assert.deepEqual(buildCards(words, [later, earlier]).get("haus").reviews.map((r) => r.result), ["good", "again"]);
 });
 
-test("a first 'good' schedules a card a few days out; 'again' within the day", () => {
+test("right on first sight is Easy (about two weeks); forgotten comes back the same day", () => {
   const cards = buildCards(words, [review("haus", T0, "good"), review("gehen", T0, "again")]);
-  assert.ok(cards.get("haus").due > T0 + 2 * DAY_MS);
+  assert.ok(cards.get("haus").due > T0 + 14 * DAY_MS);
   assert.ok(cards.get("gehen").due < T0 + DAY_MS);
 });
 
@@ -45,13 +45,12 @@ test("other event types and unknown cards are ignored", () => {
   assert.deepEqual([...cards.keys()], ["haus", "gehen", "gross"]);
 });
 
-test("session honours the daily new-word limit, counting today's", () => {
-  const cards = buildCards(words, [review("haus", T0, "good")]);
-  assert.deepEqual(buildSession(cards, T0 + 1000, { newPerDay: 2 }).map((c) => c.id), ["gehen"]);
+test("due reviews come before new words", () => {
+  const cards = buildCards(words, [review("gehen", T0, "good")]);
+  assert.equal(nextCard(cards, T0 + 30 * DAY_MS).id, "gehen");
 });
 
-test("due cards come first, new ones are interleaved", () => {
-  const cards = buildCards(words, [review("haus", T0, "good"), review("gehen", T0, "good")]);
-  const session = buildSession(cards, T0 + 10 * DAY_MS, { newPerDay: 5 });
-  assert.deepEqual(session.map((c) => c.id).sort(), ["gehen", "gross", "haus"]);
+test("nothing left once every word is seen and none are due", () => {
+  const cards = buildCards(words, words.map((w) => review(w.id, T0, "good")));
+  assert.equal(nextCard(cards, T0 + 1000), null);
 });

@@ -6,49 +6,57 @@
 import { PERSONS, PERSON_LABELS, conjugate } from "../conjugate.js";
 import { h } from "../dom.js";
 import { example } from "../grammar.js";
-import { buildSession } from "../model.js";
+import { nextCard } from "../model.js";
 import { dueTomorrow } from "../stats.js";
 
-const REQUEUE_GAP = 3; // a forgotten card comes back after this many others
-const EXTRA_NEW = 5;
+const RETRY_AFTER = 3; // a forgotten card comes back after this many others
 
 /**
- * app.session = { queue: [cardId], total, extraNew, revealed, tapped, draw }
- * `draw` is the random part of the current card: { card, person } for a verb,
- * { card, example } for a grammar card. It is kept so re-renders don't change it.
+ * app.session = { shown, retries: [{ card, at }], current, revealed, tapped, draw }
+ * `retries` are forgotten cards to ask again once `shown` reaches `at`.
+ * `draw` is the random part of the current card: { person } for a verb,
+ * { example } for a grammar card. It is kept so re-renders don't change it.
  */
-function startSession(app, extraNew = 0) {
-  const queue = buildSession(app.cards, Date.now(), { newPerDay: app.settings.newPerDay + extraNew }).map((c) => c.id);
-  app.session = { queue, total: queue.length, extraNew, revealed: false, tapped: null, draw: null };
+const newSession = () => ({ shown: 0, retries: [], current: null, revealed: false, tapped: null, draw: null });
+
+function pickCard(app, s) {
+  const retry = s.retries.find((r) => r.at <= s.shown);
+  if (retry) {
+    s.retries = s.retries.filter((r) => r !== retry);
+    return app.cards.get(retry.card);
+  }
+  const next = nextCard(app.cards, Date.now());
+  if (next) return next;
+  // Nothing else to show: bring a pending retry forward rather than stop.
+  const pending = s.retries.shift();
+  return pending ? app.cards.get(pending.card) : null;
 }
 
 function drawFor(app, card) {
-  if (card.kind === "grammar") return { card: card.id, example: example(card.id, app.wordsById) };
-  if (card.word.pos === "verb") return { card: card.id, person: PERSONS[Math.floor(Math.random() * PERSONS.length)] };
-  return { card: card.id };
+  if (card.kind === "grammar") return { example: example(card.id, app.wordsById) };
+  if (card.word.pos === "verb") return { person: PERSONS[Math.floor(Math.random() * PERSONS.length)] };
+  return {};
 }
 
 async function answer(app, card, result) {
   const s = app.session;
   const extra = { ...(s.tapped && { article: s.tapped }), ...(s.draw.person && { person: s.draw.person }) };
   await app.record("review", { card: card.id, result, ...extra });
-  s.queue.shift();
-  // Retry a forgotten card after a few others. If none are left, don't show
-  // it again straight away: it is already scheduled for later today.
-  if (result === "again" && s.queue.length) {
-    s.queue.splice(Math.min(REQUEUE_GAP, s.queue.length), 0, card.id);
-    s.total++;
-  }
-  Object.assign(s, { revealed: false, tapped: null, draw: null });
+  s.shown++;
+  if (result === "again") s.retries.push({ card: card.id, at: s.shown + RETRY_AFTER });
+  Object.assign(s, { current: null, revealed: false, tapped: null, draw: null });
   app.render();
 }
 
 export function practiseView(app) {
-  if (!app.session?.queue.length) startSession(app, app.session?.extraNew ?? 0);
+  app.session ??= newSession();
   const s = app.session;
-  const card = app.cards.get(s.queue[0]);
-  if (!card) return doneView(app);
-  if (s.draw?.card !== card.id) s.draw = drawFor(app, card);
+  if (!s.current) {
+    const card = pickCard(app, s);
+    if (!card) return doneView(app);
+    Object.assign(s, { current: card.id, draw: drawFor(app, card) });
+  }
+  const card = app.cards.get(s.current);
 
   const reveal = (tapped = null) => {
     Object.assign(s, { revealed: true, tapped });
@@ -73,9 +81,7 @@ export function practiseView(app) {
     );
   }
 
-  const progress = h("div", { class: "progress" },
-    h("div", { style: `width:${100 * (1 - s.queue.length / Math.max(s.total, 1))}%` }));
-  return h("section", {}, progress,
+  return h("section", {},
     h("div", { class: "card" }, prompt, s.revealed && h("div", { class: "answer" }, body), controls));
 }
 
@@ -136,13 +142,6 @@ function cardContent(card, s) {
 function doneView(app) {
   return h("section", { class: "done" },
     h("p", { class: "big" }, "Fertig!"),
-    h("p", { class: "sub" }, `${dueTomorrow(app.cards, Date.now())} due tomorrow`),
-    h("div", { class: "actions" },
-      h("button", {
-        onclick: () => {
-          startSession(app, (app.session?.extraNew ?? 0) + EXTRA_NEW);
-          app.render();
-        },
-      }, `Learn ${EXTRA_NEW} more`)),
+    h("p", { class: "sub" }, `You've seen every word. ${dueTomorrow(app.cards, Date.now())} due tomorrow.`),
   );
 }

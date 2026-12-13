@@ -46,7 +46,9 @@ export function buildCards(words, events, { retention = 0.9 } = {}) {
   for (const e of [...events].sort(compareEvents)) {
     const card = cards.get(e.card);
     if (!card || e.type !== "review" || !GRADE_FOR_RESULT[e.result]) continue;
-    card.memory = fsrs.review(card.memory, GRADE_FOR_RESULT[e.result], e.at);
+    // Right on first sight means you knew it already: schedule it as Easy.
+    const grade = !card.memory && e.result === "good" ? fsrs.Grade.EASY : GRADE_FOR_RESULT[e.result];
+    card.memory = fsrs.review(card.memory, grade, e.at);
     card.due = dueAt(card.memory, retention);
     card.firstReviewAt ??= e.at;
     card.reviews.push({ at: e.at, result: e.result, article: e.article, stability: card.memory.stability });
@@ -59,30 +61,23 @@ export function cardStatus(card) {
   return card.memory.stability >= KNOWN_STABILITY_DAYS ? "known" : "learning";
 }
 
+export const WORDS_PER_GRAMMAR_CARD = 5;
+
 /**
- * The cards to practise now: everything due (least likely to be remembered
- * first), plus today's allowance of new words and new grammar cards, spread
- * evenly through them.
+ * The next card to practise: the due card least likely to be remembered, or
+ * if nothing is due, the next new card. A new grammar card comes up after
+ * every WORDS_PER_GRAMMAR_CARD new words. Null when there is nothing left.
  */
-export function buildSession(cards, now, { newPerDay = 10, newGrammarPerDay = 2 } = {}) {
+export function nextCard(cards, now) {
   const all = [...cards.values()];
   const recall = (c) => fsrs.retrievability((now - c.memory.lastReview) / DAY_MS, c.memory.stability);
   const due = all.filter((c) => c.memory && c.due <= now).sort((a, b) => recall(a) - recall(b));
+  if (due.length) return due[0];
 
-  const newOf = (kind, limit) => {
-    const introducedToday = all.filter((c) => c.kind === kind && c.firstReviewAt >= dayStart(now)).length;
-    return all
-      .filter((c) => c.kind === kind && !c.memory)
-      .sort((a, b) => a.rank - b.rank)
-      .slice(0, Math.max(0, limit - introducedToday));
-  };
-  const fresh = [...newOf("grammar", newGrammarPerDay), ...newOf("word", newPerDay)];
-
-  const session = [];
-  const gap = fresh.length ? Math.max(1, Math.floor(due.length / fresh.length)) : Infinity;
-  due.forEach((card, i) => {
-    session.push(card);
-    if ((i + 1) % gap === 0 && fresh.length) session.push(fresh.shift());
-  });
-  return [...session, ...fresh];
+  const seen = (kind) => all.filter((c) => c.kind === kind && c.memory).length;
+  const firstNew = (kind) => all.filter((c) => c.kind === kind && !c.memory).sort((a, b) => a.rank - b.rank)[0];
+  const word = firstNew("word");
+  const grammar = firstNew("grammar");
+  const grammarTurn = seen("word") >= WORDS_PER_GRAMMAR_CARD * (seen("grammar") + 1);
+  return (grammarTurn ? grammar ?? word : word ?? grammar) ?? null;
 }
