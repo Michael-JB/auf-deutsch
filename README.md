@@ -58,8 +58,7 @@ tap it to sync now.
 - **Words.** Search everything, fix mistakes, hide words you don't want.
 - **Progress.** Words known (memory lasting at least three weeks), the trend,
   your practice calendar and streak.
-- **Settings.** New words per day (default 10), and an export of the whole
-  history.
+- **Settings.** Sync and new words per day (default 10).
 
 ## Development
 

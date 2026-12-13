@@ -1,7 +1,6 @@
-// Sync configuration, daily limit, and a backup download.
+// Sync configuration and the daily new-word limit.
 
 import { h, relativeTime, toast } from "../dom.js";
-import { serialize } from "../sync.js";
 
 const TOKEN_URL = "https://github.com/settings/personal-access-tokens/new";
 
@@ -22,13 +21,6 @@ export function settingsView(app) {
     if (app.syncConfigured()) await app.syncNow();
     else toast("Saved");
     app.render();
-  };
-
-  const exportEvents = () => {
-    const blob = new Blob([serialize(app.events)], { type: "application/x-ndjson" });
-    const a = h("a", { href: URL.createObjectURL(blob), download: `auf-deutsch-${new Date().toISOString().slice(0, 10)}.jsonl` });
-    a.click();
-    URL.revokeObjectURL(a.href);
   };
 
   const { sync } = app;
@@ -56,9 +48,6 @@ export function settingsView(app) {
     ),
     app.syncConfigured() && h("div", { class: "actions" },
       h("button", { class: "secondary", onclick: () => app.syncNow() }, "Sync now")),
-    h("h2", {}, "Backup"),
-    h("p", { class: "muted" }, "Download your whole history as one file."),
-    h("div", { class: "actions" }, h("button", { class: "secondary", onclick: exportEvents }, "Export")),
     h("p", { class: "muted small" }, `This device: ${app.deviceId} · ${app.events.length} events`),
   );
 }

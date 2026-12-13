@@ -76,8 +76,6 @@ The token is a fine-grained PAT limited to the data repo, with
 *Contents: read/write*. It is stored in IndexedDB on each device. The app
 repo is public and contains no personal data.
 
-**Settings → Export** downloads the whole log as one JSONL file.
-
 ## Scheduling: FSRS-5
 
 Each card has a *stability* S (days until recall probability falls to 90%)
