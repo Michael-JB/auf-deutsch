@@ -66,16 +66,19 @@ export const WORDS_PER_GRAMMAR_CARD = 5;
 /**
  * The next card to practise: the due card least likely to be remembered, or
  * if nothing is due, the next new card. A new grammar card comes up after
- * every WORDS_PER_GRAMMAR_CARD new words. Null when there is nothing left.
+ * every WORDS_PER_GRAMMAR_CARD new words. Cards for which `isAvailable` is
+ * false are skipped (a grammar card waits for the words its examples need).
+ * Null when there is nothing left.
  */
-export function nextCard(cards, now) {
-  const all = [...cards.values()];
+export function nextCard(cards, now, isAvailable = () => true) {
+  const all = [...cards.values()].filter(isAvailable);
   const recall = (c) => fsrs.retrievability((now - c.memory.lastReview) / DAY_MS, c.memory.stability);
   const due = all.filter((c) => c.memory && c.due <= now).sort((a, b) => recall(a) - recall(b));
   if (due.length) return due[0];
 
   const seen = (kind) => all.filter((c) => c.kind === kind && c.memory).length;
-  const firstNew = (kind) => all.filter((c) => c.kind === kind && !c.memory).sort((a, b) => a.rank - b.rank)[0];
+  const firstNew = (kind) =>
+    all.filter((c) => c.kind === kind && !c.memory).sort((a, b) => a.rank - b.rank)[0];
   const word = firstNew("word");
   const grammar = firstNew("grammar");
   const grammarTurn = seen("word") >= WORDS_PER_GRAMMAR_CARD * (seen("grammar") + 1);

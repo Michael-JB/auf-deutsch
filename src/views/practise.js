@@ -5,7 +5,7 @@
 
 import { PERSONS, PERSON_LABELS, conjugate } from "../conjugate.js";
 import { h } from "../dom.js";
-import { example } from "../grammar.js";
+import { example, isReady } from "../grammar.js";
 import { nextCard } from "../model.js";
 import { dueTomorrow } from "../stats.js";
 
@@ -25,15 +25,19 @@ function pickCard(app, s) {
     s.retries = s.retries.filter((r) => r !== retry);
     return app.cards.get(retry.card);
   }
-  const next = nextCard(app.cards, Date.now());
+  const seen = seenWords(app);
+  const next = nextCard(app.cards, Date.now(), (c) => c.kind !== "grammar" || isReady(c.id, seen));
   if (next) return next;
   // Nothing else to show: bring a pending retry forward rather than stop.
   const pending = s.retries.shift();
   return pending ? app.cards.get(pending.card) : null;
 }
 
+/** Ids of the words you have practised at least once. */
+const seenWords = (app) => new Set([...app.cards.values()].filter((c) => c.kind === "word" && c.memory).map((c) => c.id));
+
 function drawFor(app, card) {
-  if (card.kind === "grammar") return { example: example(card.id, app.wordsById) };
+  if (card.kind === "grammar") return { example: example(card.id, app.wordsById, seenWords(app)) };
   if (card.word.pos === "verb") return { person: PERSONS[Math.floor(Math.random() * PERSONS.length)] };
   return {};
 }
@@ -99,10 +103,17 @@ function cardContent(card, s) {
         prompt: [h("p", { class: "english" }, `${ex.before} ___ ${ex.after}`), h("p", { class: "sub" }, ex.hint)],
         options: ex.options,
         answer: ex.answer,
-        body: [h("p", { class: "german" }, `${ex.before} `, mark(ex.answer), ` ${ex.after}`), h("p", { class: "sub" }, `(${ex.noun})`), why],
+        body: [
+          h("p", { class: "german" }, `${ex.before} `, mark(ex.answer), ` ${ex.after}`),
+          h("p", { class: "sub" }, `${ex.english} (${ex.noun})`),
+          why,
+        ],
       };
     }
-    return { prompt: h("p", { class: "english" }, ex.prompt), body: [h("p", { class: "german" }, ex.answer), why] };
+    return {
+      prompt: h("p", { class: "english" }, ex.prompt),
+      body: [h("p", { class: "german" }, ex.answer), h("p", { class: "sub" }, ex.english), why],
+    };
   }
 
   if (word.pos === "noun") {
