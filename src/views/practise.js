@@ -54,7 +54,7 @@ async function answer(app, card, result, button) {
   const el = button.closest(".card");
   if (result === "good") sparkle(button);
   const extra = { ...(s.tapped && { article: s.tapped }), ...(s.draw.person && { person: s.draw.person }) };
-  await Promise.all([lift(el), app.record("review", { card: card.id, result, ...extra })]);
+  await Promise.all([lift(el, result === "good" ? 180 : 0), app.record("review", { card: card.id, result, ...extra })]);
   s.shown++;
   if (result === "again") s.retries.push({ card: card.id, at: s.shown + RETRY_AFTER });
   Object.assign(s, { current: null, revealed: false, tapped: null, draw: null, leaving: false });

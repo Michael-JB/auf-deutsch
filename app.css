@@ -173,8 +173,11 @@ nav#tabs button.active { color: var(--accent); font-weight: 600; }
 /* Motion; the card motion itself is in src/motion.js. */
 .card.revealing .answer { animation: answer-in 0.25s ease-out; }
 main > .view-in { animation: fade-in 0.2s ease-out; }
-.spark { position: fixed; width: 7px; height: 7px; margin: -3.5px 0 0 -3.5px; border-radius: 50%; background: var(--text); pointer-events: none; z-index: 10; }
+.spark, .spark-ring { position: fixed; border-radius: 50%; pointer-events: none; z-index: 10; }
+.spark { background: var(--text); }
 .spark.alt { background: var(--accent); }
+.spark.square { border-radius: 2px; }
+.spark-ring { border: 2px solid var(--accent); }
 @keyframes answer-in { from { opacity: 0; transform: translateY(-6px); } }
 @keyframes fade-in { from { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) {
