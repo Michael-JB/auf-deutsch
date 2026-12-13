@@ -119,7 +119,8 @@ function cardContent(card, s) {
   if (word.pos === "noun") {
     return {
       prompt: h("p", { class: "english" }, word.en),
-      options: ["der", "die", "das"],
+      // Asked only once you've met the word: the first time it's a plain card.
+      options: card.memory ? ["der", "die", "das"] : null,
       answer: word.article,
       body: [
         h("p", { class: "german" }, mark(word.article), ` ${word.de}`),
