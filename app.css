@@ -78,7 +78,7 @@ button:disabled { opacity: 0.4; }
 .actions { display: flex; gap: 10px; margin-top: 20px; }
 .actions > button { flex: 1; }
 
-input, select {
+input {
   font: inherit;
   width: 100%;
   padding: 12px;
@@ -89,11 +89,17 @@ input, select {
 }
 label { display: block; font-size: 15px; color: var(--sub); margin: 16px 0 6px; }
 label:first-child { margin-top: 0; }
-form + label { margin-top: 28px; }
-select { min-height: 48px; }
 
-.panel.row { display: flex; align-items: center; gap: 12px; margin: 0 0 20px; }
-.panel.row p { flex: 1; overflow-wrap: anywhere; }
+.sync-row { display: flex; align-items: center; gap: 12px; margin-bottom: 20px; }
+.sync-row button { flex: 1; }
+.sync-icon {
+  width: 48px; height: 48px; flex: none; border-radius: 50%;
+  display: grid; place-items: center; font-size: 22px; font-weight: 700;
+  background: var(--border); color: var(--sub);
+}
+.sync-icon.ok { background: var(--right); color: var(--surface); }
+.sync-icon.error { background: var(--wrong); color: var(--surface); }
+p.error { margin: -12px 0 16px; overflow-wrap: anywhere; }
 
 nav#tabs {
   display: flex;
@@ -121,8 +127,6 @@ nav#tabs button.active { color: var(--accent); font-weight: 600; }
 }
 
 /* Practise */
-.progress { height: 3px; background: var(--border); border-radius: 2px; overflow: hidden; }
-.progress > div { height: 100%; background: var(--accent); transition: width 0.2s; }
 
 .card {
   background: var(--surface);
