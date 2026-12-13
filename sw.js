@@ -8,9 +8,9 @@ const CACHE = "auf-deutsch";
 const SHELL = [
   "./", "index.html", "app.css", "manifest.webmanifest", "data/words.json",
   "icons/icon.svg", "icons/apple-touch-icon.png",
-  "src/app.js", "src/capture.js", "src/dom.js", "src/fsrs.js", "src/model.js",
+  "src/app.js", "src/conjugate.js", "src/dom.js", "src/fsrs.js", "src/model.js",
   "src/stats.js", "src/store.js", "src/sync.js", "src/time.js",
-  "src/views/capture.js", "src/views/practise.js", "src/views/progress.js",
+  "src/views/practise.js", "src/views/progress.js",
   "src/views/settings.js", "src/views/words.js",
 ];
 

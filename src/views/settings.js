@@ -5,9 +5,9 @@ import { h, relativeTime, toast } from "../dom.js";
 const TOKEN_URL = "https://github.com/settings/personal-access-tokens/new";
 
 export function settingsView(app) {
-  const { settings } = app;
+  const { settings, sync } = app;
   const repo = h("input", { id: "repo", type: "text", value: settings.repo, autocomplete: "off", spellcheck: "false" });
-  const token = h("input", { id: "token", type: "password", value: settings.token, autocomplete: "off", placeholder: "github_pat_…" });
+  const token = h("input", { id: "token", type: "password", value: settings.token, autocomplete: "off" });
   const newPerDay = h("input", { id: "new-per-day", type: "number", min: "0", max: "50", value: settings.newPerDay });
 
   const save = async (event) => {
@@ -23,31 +23,25 @@ export function settingsView(app) {
     app.render();
   };
 
-  const { sync } = app;
-  const syncLine = !app.syncConfigured()
-    ? "Not set up. Progress stays on this device only."
+  const status = !app.syncConfigured()
+    ? "Sync off"
     : sync.state === "error"
-      ? `Last attempt failed: ${sync.message}`
-      : sync.lastSync ? `Last synced ${relativeTime(sync.lastSync)}.` : "Not synced yet.";
+      ? sync.message
+      : sync.lastSync ? `Synced ${relativeTime(sync.lastSync)}` : "Not synced yet";
 
-  return h("section", { class: "settings" },
-    h("h2", {}, "Sync"),
-    h("p", { class: sync.state === "error" ? "error" : "muted" }, syncLine),
+  return h("section", {},
     h("form", { onsubmit: save },
-      h("label", { for: "repo" }, "Private data repository (owner/name)"),
+      h("label", { for: "repo" }, "Data repository"),
       repo,
-      h("label", { for: "token" }, "GitHub token"),
+      h("label", { for: "token" }, "GitHub token (",
+        h("a", { href: TOKEN_URL, target: "_blank", rel: "noopener" }, "create"), ")"),
       token,
-      h("p", { class: "hint" },
-        "Create a ", h("a", { href: TOKEN_URL, target: "_blank", rel: "noopener" }, "fine-grained token"),
-        " with access to only this repository and the permission Contents: Read and write. ",
-        "It is stored on this device only. Do this once per device."),
       h("label", { for: "new-per-day" }, "New words per day"),
       newPerDay,
-      h("div", { class: "actions" }, h("button", { class: "primary", type: "submit" }, "Save")),
+      h("div", { class: "actions" },
+        h("button", { type: "button", onclick: () => app.syncNow(), disabled: !app.syncConfigured() }, "Sync now"),
+        h("button", { class: "primary", type: "submit" }, "Save")),
     ),
-    app.syncConfigured() && h("div", { class: "actions" },
-      h("button", { class: "secondary", onclick: () => app.syncNow() }, "Sync now")),
-    h("p", { class: "muted small" }, `This device: ${app.deviceId} · ${app.events.length} events`),
+    h("p", { class: sync.state === "error" ? "sub error" : "sub" }, status),
   );
 }

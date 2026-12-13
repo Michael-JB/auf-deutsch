@@ -4,7 +4,7 @@ import { KNOWN_STABILITY_DAYS, cardStatus } from "./model.js";
 import { addDays, dayKey, dayStart } from "./time.js";
 
 export function countByStatus(cards) {
-  const counts = { new: 0, learning: 0, known: 0, hidden: 0 };
+  const counts = { new: 0, learning: 0, known: 0 };
   for (const card of cards.values()) counts[cardStatus(card)]++;
   return counts;
 }
@@ -30,16 +30,12 @@ export function streak(perDay, now) {
   return n;
 }
 
-/**
- * Number of known words at the end of each of the last `days` days, oldest
- * first: [{ day: "YYYY-MM-DD", known }].
- */
+/** Known words at the end of each of the last `days` days: [{ day, known }], oldest first. */
 export function knownOverTime(cards, now, days = 90) {
   const ends = [];
   for (let i = days - 1; i >= 0; i--) ends.push(addDays(dayStart(now), -i + 1));
   const known = new Array(days).fill(0);
   for (const card of cards.values()) {
-    if (card.hidden || !card.reviews.length) continue;
     let r = 0;
     let stability = 0;
     ends.forEach((end, i) => {
@@ -50,45 +46,11 @@ export function knownOverTime(cards, now, days = 90) {
   return ends.map((end, i) => ({ day: dayKey(end - 1), known: known[i] }));
 }
 
-/** Share of "good" answers among reviews of already-seen cards in the window. */
-export function recallRate(cards, now, days = 30) {
-  const since = addDays(dayStart(now), -days + 1);
-  let good = 0;
-  let total = 0;
-  for (const card of cards.values()) {
-    for (const r of card.reviews) {
-      if (r.at < since || r.result === "intro" || r.result === "known") continue;
-      total++;
-      if (r.result === "good") good++;
-    }
-  }
-  return total ? good / total : null;
-}
-
-/** Share of correct article taps in the window. */
-export function articleAccuracy(cards, now, days = 30) {
-  const since = addDays(dayStart(now), -days + 1);
-  let right = 0;
-  let total = 0;
-  for (const card of cards.values()) {
-    for (const r of card.reviews) {
-      if (r.at < since || !r.article) continue;
-      total++;
-      if (r.article === card.word.article) right++;
-    }
-  }
-  return total ? right / total : null;
-}
-
-/** Cards due on each of the next `days` days, starting tomorrow. */
-export function forecast(cards, now, days = 7) {
-  const out = [];
-  for (let i = 1; i <= days; i++) {
-    const start = addDays(dayStart(now), i);
-    const end = addDays(start, 1);
-    let n = 0;
-    for (const c of cards.values()) if (!c.hidden && c.due >= start && c.due < end) n++;
-    out.push({ day: dayKey(start), due: n });
-  }
-  return out;
+/** Cards due on the day after `now`. */
+export function dueTomorrow(cards, now) {
+  const start = addDays(dayStart(now), 1);
+  const end = addDays(start, 1);
+  let n = 0;
+  for (const c of cards.values()) if (c.due >= start && c.due < end) n++;
+  return n;
 }

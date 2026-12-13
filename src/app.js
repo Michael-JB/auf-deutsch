@@ -1,13 +1,12 @@
 // App shell: loads data, owns the in-memory state, records events, routes
 // between views and runs sync. Views are plain functions (app) => element.
 
-import { h, toast, relativeTime } from "./dom.js";
+import { h, toast } from "./dom.js";
 import { buildCards } from "./model.js";
 import { openStore } from "./store.js";
 import { gitHub, monthOf, sync } from "./sync.js";
 import { practiseView } from "./views/practise.js";
-import { addView, editView } from "./views/capture.js";
-import { wordsView } from "./views/words.js";
+import { wordView, wordsView } from "./views/words.js";
 import { progressView } from "./views/progress.js";
 import { settingsView } from "./views/settings.js";
 
@@ -20,7 +19,6 @@ const DEFAULT_SETTINGS = {
 
 const TABS = [
   ["practise", "Practise", practiseView],
-  ["add", "Add", addView],
   ["words", "Words", wordsView],
   ["progress", "Progress", progressView],
   ["settings", "Settings", settingsView],
@@ -60,7 +58,7 @@ const app = {
     await this.store.setMeta("settings", this.settings);
   },
 
-  /** Show a view: "practise", "edit/<cardId>", ... */
+  /** Show a view: "practise", "word/<cardId>", ... */
   go(route) {
     if (location.hash !== `#${route}`) location.hash = route;
     else this.render();
@@ -70,11 +68,12 @@ const app = {
     const [route, param] = location.hash.slice(1).split("/");
     const tab = TABS.find(([id]) => id === route);
     const main = document.getElementById("main");
-    main.replaceChildren(route === "edit" ? editView(this, decodeURIComponent(param)) : (tab ?? TABS[0])[2](this));
+    main.replaceChildren(route === "word" ? wordView(this, decodeURIComponent(param)) : (tab ?? TABS[0])[2](this));
+    const active = route === "word" ? "words" : (tab ?? TABS[0])[0];
     for (const button of document.querySelectorAll("#tabs button")) {
-      button.classList.toggle("active", button.dataset.tab === (tab?.[0] ?? (route === "edit" ? "words" : "practise")));
+      button.classList.toggle("active", button.dataset.tab === active);
     }
-    renderSyncBadge();
+    renderSyncNotice();
   },
 
   syncConfigured() {
@@ -85,7 +84,6 @@ const app = {
     if (!this.syncConfigured() || this.sync.state === "syncing") return;
     clearTimeout(this.syncTimer);
     this.sync.state = "syncing";
-    renderSyncBadge();
     const [owner, repo] = this.settings.repo.split("/");
     try {
       const github = gitHub({ owner, repo, branch: this.settings.branch, token: this.settings.token });
@@ -94,8 +92,7 @@ const app = {
       if (pulled) {
         this.events = await this.store.allEvents();
         this.rebuild();
-        // Don't yank a form out from under the user's fingers.
-        if (!/^#(add|edit|settings)/.test(location.hash)) this.render();
+        if (!location.hash.startsWith("#settings")) this.render();
       }
       if (!quiet) toast(pulled ? `Synced, ${pulled} new events` : "Synced");
     } catch (error) {
@@ -103,7 +100,7 @@ const app = {
       if (!quiet) toast(error.message);
       console.error(error);
     }
-    renderSyncBadge();
+    renderSyncNotice();
   },
 
   scheduleSync() {
@@ -112,19 +109,11 @@ const app = {
   },
 };
 
-function renderSyncBadge() {
-  const badge = document.getElementById("sync");
-  const { state, message, lastSync } = app.sync;
-  const configured = app.syncConfigured();
-  badge.dataset.state = configured ? state : "off";
-  badge.title = !configured
-    ? "Sync is not set up"
-    : state === "error"
-      ? message
-      : lastSync
-        ? `Synced ${relativeTime(lastSync)}`
-        : "Not synced yet";
-  badge.textContent = !configured ? "Sync off" : state === "syncing" ? "Syncing…" : state === "error" ? "Sync failed" : "Synced";
+/** A quiet line above the tabs, shown only when sync has failed. */
+function renderSyncNotice() {
+  const notice = document.getElementById("sync-notice");
+  notice.hidden = app.sync.state !== "error";
+  notice.textContent = "Sync failed. Tap for details";
 }
 
 function defaultDeviceId() {
@@ -156,10 +145,7 @@ async function main() {
   document.getElementById("tabs").replaceChildren(
     ...TABS.map(([id, label]) => h("button", { "data-tab": id, onclick: () => app.go(id) }, label)),
   );
-  document.getElementById("sync").addEventListener("click", () => {
-    if (app.syncConfigured()) app.syncNow();
-    else app.go("settings");
-  });
+  document.getElementById("sync-notice").addEventListener("click", () => app.go("settings"));
   window.addEventListener("hashchange", () => app.render());
   // Pull when the app comes back to the foreground; push when it is left.
   document.addEventListener("visibilitychange", () => app.syncNow({ quiet: true }));

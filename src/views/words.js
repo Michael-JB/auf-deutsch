@@ -1,61 +1,72 @@
-// Browse and search every word, filtered by learning status.
+// Browse and search every word; tap one to see all its forms.
 
-import { formatGerman } from "../capture.js";
+import { PERSON_LABELS, conjugate } from "../conjugate.js";
 import { h } from "../dom.js";
 import { cardStatus } from "../model.js";
 
-const FILTERS = ["all", "new", "learning", "known", "inbox", "hidden"];
+const FILTERS = ["all", "new", "learning", "known"];
 const view = { filter: "all", query: "" }; // kept between renders
 
-const statusOf = (card) => (!card.hidden && !card.word.en ? "inbox" : cardStatus(card));
+const label = (word) => (word.pos === "noun" ? `${word.article} ${word.de}` : word.de);
 
 export function wordsView(app) {
-  const all = [...app.cards.values()].sort(
-    (a, b) => (a.rank ?? -1) - (b.rank ?? -1) || (b.addedAt ?? 0) - (a.addedAt ?? 0),
-  );
+  const all = [...app.cards.values()].sort((a, b) => a.rank - b.rank);
   const list = h("ul", { class: "word-list" });
 
   const update = () => {
     const q = view.query.trim().toLowerCase();
-    const matches = all.filter((c) => {
-      const status = statusOf(c);
-      if (view.filter === "all" ? status === "hidden" : status !== view.filter) return false;
-      return !q || `${c.word.de} ${c.word.en ?? ""} ${c.word.plural ?? ""}`.toLowerCase().includes(q);
-    });
-    list.replaceChildren(
-      ...matches.slice(0, 500).map((c) =>
-        h("li", { onclick: () => app.go(`edit/${encodeURIComponent(c.id)}`) },
-          h("span", { class: `dot ${statusOf(c)}`, title: statusOf(c) }),
-          h("span", { class: "de" }, formatGerman(c.word)),
-          h("span", { class: "en" }, c.word.en ?? "—"),
-        )),
-    );
-    if (!matches.length) list.append(h("li", { class: "muted" }, "No words here."));
+    const matches = all.filter((c) =>
+      (view.filter === "all" || cardStatus(c) === view.filter) &&
+      (!q || `${c.word.de} ${c.word.en}`.toLowerCase().includes(q)));
+    list.replaceChildren(...matches.map((c) =>
+      h("li", { onclick: () => app.go(`word/${encodeURIComponent(c.id)}`) },
+        h("span", {}, label(c.word)), h("span", { class: "sub" }, c.word.en))));
   };
 
-  const counts = Object.fromEntries(FILTERS.map((f) => [f, 0]));
-  for (const c of all) {
-    counts[statusOf(c)]++;
-    if (statusOf(c) !== "hidden") counts.all++;
-  }
-
-  const chips = h("div", { class: "chips" },
-    FILTERS.map((f) =>
-      h("button", {
-        class: view.filter === f ? "chip active" : "chip",
-        onclick: () => {
-          view.filter = f;
-          app.render();
-        },
-      }, `${f} ${counts[f]}`)),
-  );
   const search = h("input", {
-    type: "search", placeholder: "Search German or English", value: view.query,
+    type: "search", placeholder: "Search", value: view.query,
     oninput: (e) => {
       view.query = e.target.value;
       update();
     },
   });
+  const filters = h("div", { class: "segmented" }, FILTERS.map((f) =>
+    h("button", {
+      class: view.filter === f ? "active" : null,
+      onclick: () => {
+        view.filter = f;
+        app.render();
+      },
+    }, f[0].toUpperCase() + f.slice(1))));
+
   update();
-  return h("section", { class: "words" }, search, chips, list);
+  return h("section", {}, search, filters, list);
+}
+
+export function wordView(app, id) {
+  const card = app.cards.get(id);
+  if (!card) return h("p", { class: "sub" }, "Word not found.");
+  const { word } = card;
+
+  let forms = null;
+  if (word.pos === "noun") {
+    forms = word.plural && h("p", { class: "sub" }, `die ${word.plural}`);
+  } else if (word.pos === "verb") {
+    const { present, perfekt, past } = conjugate(word);
+    forms = [
+      h("table", { class: "conjugation" },
+        PERSON_LABELS.map((p, i) => h("tr", {}, h("td", {}, p), h("td", {}, present[i])))),
+      perfekt && h("p", { class: "sub" }, `Perfekt: er ${perfekt[2]}`),
+      past && h("p", { class: "sub" }, `Past: er ${past[2]}`),
+    ];
+  }
+
+  return h("section", {},
+    h("div", { class: "card" },
+      h("p", { class: "english" }, word.en),
+      h("div", { class: "answer" }, h("p", { class: "german" }, label(word)), forms,
+        word.note && h("p", { class: "sub" }, word.note)),
+    ),
+    h("div", { class: "actions" }, h("button", { onclick: () => history.back() }, "Back")),
+  );
 }
