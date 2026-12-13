@@ -85,8 +85,10 @@ export function practiseView(app) {
     );
   }
 
+  // Once revealed, a noun's card is tinted by gender, to build an association.
+  const gender = s.revealed && card.word.pos === "noun" ? `gender-${card.word.article}` : null;
   return h("section", {},
-    h("div", { class: "card" }, prompt, s.revealed && h("div", { class: "answer" }, body), controls));
+    h("div", { class: gender ? `card ${gender}` : "card" }, prompt, s.revealed && h("div", { class: "answer" }, body), controls));
 }
 
 /** What a card shows: its prompt, optional tap options and the answer side. */
@@ -123,7 +125,8 @@ function cardContent(card, s) {
       options: card.memory ? ["der", "die", "das"] : null,
       answer: word.article,
       body: [
-        h("p", { class: "german" }, mark(word.article), ` ${word.de}`),
+        h("p", { class: "german" }, h("span", { class: `article-${word.article}` }, word.article), ` ${word.de}`),
+        s.tapped && s.tapped !== word.article && h("p", { class: "sub" }, `You tapped ${s.tapped}`),
         word.plural && h("p", { class: "sub" }, `Plural: die ${word.plural}`),
         note,
       ],
