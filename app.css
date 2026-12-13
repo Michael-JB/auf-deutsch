@@ -78,7 +78,7 @@ button:disabled { opacity: 0.4; }
 .actions { display: flex; gap: 10px; margin-top: 20px; }
 .actions > button { flex: 1; }
 
-input {
+input, select {
   font: inherit;
   width: 100%;
   padding: 12px;
@@ -89,6 +89,11 @@ input {
 }
 label { display: block; font-size: 15px; color: var(--sub); margin: 16px 0 6px; }
 label:first-child { margin-top: 0; }
+form + label { margin-top: 28px; }
+select { min-height: 48px; }
+
+.panel.row { display: flex; align-items: center; gap: 12px; margin: 0 0 20px; }
+.panel.row p { flex: 1; overflow-wrap: anywhere; }
 
 nav#tabs {
   display: flex;
