@@ -12,6 +12,12 @@ Regular, stem-changing, separable and reflexive verbs follow rules. Truly
 irregular verbs (sein, haben, werden, wissen, tun, modals) are listed in full,
 with the simple past for sein, haben and the modals.
 
+## Cards
+
+Every word is asked English → German: say it (nouns with their article), then
+*Show* and grade yourself. Verbs ask for one person (*to go · du*). A revealed
+noun card is tinted by gender (der blue, die red, das green).
+
 ## Grammar
 
 `src/grammar.js` defines one card per rule. Each review draws a fresh example
@@ -29,7 +35,7 @@ Nothing derived is stored. Each answer is an event:
 {"id":"…uuid…","at":1765650000000,"device":"iphone-k3x9","type":"review","card":"zeit","result":"good","article":"die"}
 ```
 
-`result` is `again` or `good`. Optional `article` (tapped for a noun) and
+`result` is `again` or `good`. Optional `article` (the form tapped on a grammar card) and
 `person` (asked for a verb) are kept for stats. On start, the word list plus
 all events, sorted by time, are replayed into cards (`src/model.js`). So the
 scheduler can change and simply replay, and merging devices is a set union.
@@ -48,7 +54,7 @@ data repo, with *Contents: read/write*.
 
 FSRS-5 with default weights (`src/fsrs.js`). A card is due when predicted
 recall falls to 90%. Intervals of a day or more snap to whole days, and a
-day starts at 4am. *Forgot* (or a wrong article) is Again: the card comes back
+day starts at 4am. *Forgot* (or a wrong tap on a grammar card) is Again: the card comes back
 three cards later. *Got it* is Good, or Easy the first time a card is seen,
 since you knew it already.
 

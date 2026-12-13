@@ -1,5 +1,5 @@
 // The review loop. English prompt → say the German → reveal → Forgot / Got it.
-// Nouns: tap der/die/das to reveal (checked by the app).
+// Nouns: say the article with the word; the revealed card is tinted by gender.
 // Verbs: each review asks for one person, e.g. "to go · du".
 // Grammar: each review is a fresh example; either tap the form or say it.
 
@@ -121,12 +121,8 @@ function cardContent(card, s) {
   if (word.pos === "noun") {
     return {
       prompt: h("p", { class: "english" }, word.en),
-      // Asked only once you've met the word: the first time it's a plain card.
-      options: card.memory ? ["der", "die", "das"] : null,
-      answer: word.article,
       body: [
         h("p", { class: "german" }, h("span", { class: `article-${word.article}` }, word.article), ` ${word.de}`),
-        s.tapped && s.tapped !== word.article && h("p", { class: "sub" }, `You tapped ${s.tapped}`),
         word.plural && h("p", { class: "sub" }, `Plural: die ${word.plural}`),
         note,
       ],

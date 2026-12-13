@@ -4,8 +4,8 @@
 //
 // Events (all have `id`, a unique string, `at`, ms since epoch, and `device`):
 //   { type: "review", card, result, article?, person? }
-//        result:  "again" (forgot, or wrong article) | "good" (remembered)
-//        article: the article tapped for a noun
+//        result:  "again" (forgot, or a wrong tap) | "good" (remembered)
+//        article: the form tapped on a grammar card
 //        person:  the person asked for a verb (ich, du, …)
 // Other event types from earlier versions (add, hide) are ignored.
 
