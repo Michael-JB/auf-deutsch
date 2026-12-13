@@ -13,7 +13,7 @@ export const monthOf = (at) => new Date(at).toISOString().slice(0, 7);
 
 export const eventPath = (device, month) => `events/${month}/${device}.jsonl`;
 
-export function serialize(events) {
+export function serialise(events) {
   return [...events]
     .sort((a, b) => a.at - b.at || (a.id < b.id ? -1 : 1))
     .map((e) => JSON.stringify(e) + "\n")
@@ -133,7 +133,7 @@ export async function sync(github, store, deviceId) {
   for (const month of [...dirty].sort()) {
     const path = eventPath(deviceId, month);
     const events = mine.filter((e) => monthOf(e.at) === month);
-    seen[path] = await github.writeFile(path, serialize(events), {
+    seen[path] = await github.writeFile(path, serialise(events), {
       sha: remote.get(path),
       message: `Sync ${deviceId}: ${events.length} events in ${month}`,
     });

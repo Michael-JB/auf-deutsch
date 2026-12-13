@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { eventPath, monthOf, parse, serialize, sync, toBase64 } from "../src/sync.js";
+import { eventPath, monthOf, parse, serialise, sync, toBase64 } from "../src/sync.js";
 
 /** An in-memory stand-in for the GitHub client. */
 function fakeGitHub() {
@@ -49,10 +49,10 @@ function memoryStore() {
 const JAN = Date.UTC(2026, 0, 10);
 const FEB = Date.UTC(2026, 1, 10);
 
-test("serialize/parse round-trip, sorted by time", () => {
+test("serialise/parse round-trip, sorted by time", () => {
   const a = { id: "b", at: 2, type: "x" };
   const b = { id: "a", at: 1, type: "y" };
-  assert.deepEqual(parse(serialize([a, b])), [b, a]);
+  assert.deepEqual(parse(serialise([a, b])), [b, a]);
 });
 
 test("base64 handles umlauts", () => {
