@@ -1,5 +1,6 @@
 // The review loop. English prompt → say the German → reveal → Forgot / Got it.
 // Nouns: say the article with the word; the revealed card is tinted by gender.
+// After an answer the card goes back into the deck (see motion.js).
 // Verbs: each review asks for one person, e.g. "to go · du".
 // Grammar: each review is a fresh example; either tap the form or say it.
 
@@ -7,6 +8,7 @@ import { PERSONS, PERSON_LABELS, conjugate } from "../conjugate.js";
 import { h } from "../dom.js";
 import { example, isReady } from "../grammar.js";
 import { nextCard } from "../model.js";
+import { lift, sparkle, tuck } from "../motion.js";
 import { dueTomorrow } from "../stats.js";
 
 const RETRY_AFTER = 3; // a forgotten card comes back after this many others
@@ -16,10 +18,10 @@ const RETRY_AFTER = 3; // a forgotten card comes back after this many others
  * `retries` are forgotten cards to ask again once `shown` reaches `at`.
  * `draw` is the random part of the current card: { person } for a verb,
  * { example } for a grammar card. It is kept so re-renders don't change it.
- * `anim` is a one-shot animation class for the next render only ("enter",
- * "reveal", "good", "again"), so a re-render (e.g. after sync) doesn't replay it.
+ * `revealing` fades the answer in on the next render only, so a re-render
+ * (e.g. after a sync) doesn't replay it. `leaving` ignores taps during motion.
  */
-const newSession = () => ({ shown: 0, retries: [], current: null, revealed: false, tapped: null, draw: null, anim: null, leaving: false });
+const newSession = () => ({ shown: 0, retries: [], current: null, revealed: false, tapped: null, draw: null, revealing: false, leaving: false });
 
 function pickCard(app, s) {
   const retry = s.retries.find((r) => r.at <= s.shown);
@@ -44,27 +46,22 @@ function drawFor(app, card) {
   return {};
 }
 
-/** Play the card's exit animation, then record the answer and show the next card. */
-async function answer(app, card, result, el) {
+/** Record the answer, then put the card back into the deck and show the next. */
+async function answer(app, card, result, button) {
   const s = app.session;
   if (s.leaving) return;
   s.leaving = true;
-  await playExit(el, result);
-  s.leaving = false;
+  const el = button.closest(".card");
+  if (result === "good") sparkle(button);
   const extra = { ...(s.tapped && { article: s.tapped }), ...(s.draw.person && { person: s.draw.person }) };
-  await app.record("review", { card: card.id, result, ...extra });
+  await Promise.all([lift(el), app.record("review", { card: card.id, result, ...extra })]);
   s.shown++;
   if (result === "again") s.retries.push({ card: card.id, at: s.shown + RETRY_AFTER });
-  Object.assign(s, { current: null, revealed: false, tapped: null, draw: null });
+  Object.assign(s, { current: null, revealed: false, tapped: null, draw: null, leaving: false });
+  el.remove();
   app.render();
+  tuck(el, document.querySelector("#main .deck"));
 }
-
-const playExit = (el, result) => new Promise((resolve) => {
-  if (!el || matchMedia("(prefers-reduced-motion: reduce)").matches) return resolve();
-  el.addEventListener("animationend", (e) => e.target === el && resolve());
-  setTimeout(resolve, 600); // in case the animation never runs
-  el.classList.add(`exit-${result}`);
-});
 
 export function practiseView(app) {
   app.session ??= newSession();
@@ -72,19 +69,18 @@ export function practiseView(app) {
   if (!s.current) {
     const card = pickCard(app, s);
     if (!card) return doneView(app);
-    Object.assign(s, { current: card.id, draw: drawFor(app, card), anim: "enter" });
+    Object.assign(s, { current: card.id, draw: drawFor(app, card) });
   }
   const card = app.cards.get(s.current);
-  const anim = s.anim;
-  s.anim = null;
+  const revealing = s.revealing;
+  s.revealing = false;
 
   const { prompt, options, answer: correct, body } = cardContent(card, s);
   const reveal = (tapped = null) => {
-    const anim = !tapped ? "reveal" : tapped === correct ? "good" : "again";
-    Object.assign(s, { revealed: true, tapped, anim });
+    Object.assign(s, { revealed: true, tapped, revealing: true });
     app.render();
   };
-  const done = (result) => (e) => answer(app, card, result, e.currentTarget.closest(".card"));
+  const done = (result) => (e) => answer(app, card, result, e.currentTarget);
 
   let controls;
   if (!s.revealed) {
@@ -105,9 +101,15 @@ export function practiseView(app) {
 
   // Once revealed, a noun's card is tinted by gender, to build an association.
   const gender = s.revealed && card.word.pos === "noun" ? `gender-${card.word.article}` : null;
-  const classes = ["card", gender, anim].filter(Boolean).join(" ");
-  return h("section", {},
-    h("div", { class: classes }, prompt, s.revealed && h("div", { class: "answer" }, body), controls));
+  const classes = ["card", gender, revealing && "revealing"].filter(Boolean).join(" ");
+  // The card fills the screen, so its buttons stay in one place near the
+  // bottom; two blank cards peek out below it as the rest of the deck.
+  return h("section", { class: "practise" },
+    h("div", { class: "deck" },
+      h("div", { class: "back b2" }),
+      h("div", { class: "back b1" }),
+      h("div", { class: classes },
+        h("div", { class: "face" }, prompt, s.revealed && h("div", { class: "answer" }, body), controls))));
 }
 
 /** What a card shows: its prompt, optional tap options and the answer side. */
