@@ -18,9 +18,9 @@ Every card is English → German: say the German, tap *Show*, then *Forgot* or
 
 - Nouns are said with their article; on *Show* the card turns the gender's
   colour (der blue, die red, das green).
-- Verbs and past cards ask a random person each time, in natural English
-  made from `en` and `enPast`. Plain "you" is du; "you (plural)" is ihr;
-  "you (formal)" is Sie.
+- Verbs and past cards ask a random subject each time, in natural English
+  made from `en` and `enPast`: I, you (du), he, she, we, you (plural), they,
+  you (formal). Verbs only used with es ask "it".
 - A past card asks for the past you'd actually say: the simple past for sein,
   haben and the modal verbs (*wir waren*), the Perfekt for everything else.
 - A sentence shows its topic's rule under the answer. Close enough counts,

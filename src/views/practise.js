@@ -2,8 +2,8 @@
 // After an answer the card goes back into the deck (see motion.js).
 // What each kind of card shows is in cardContent below; README.md describes them.
 
-import { PERSONS, PERSON_LABELS, conjugate } from "../conjugate.js";
-import { germanSubject, pastPrompt, personsFor, presentPrompt, spokenPast } from "../cards.js";
+import { PERSON_LABELS, conjugate } from "../conjugate.js";
+import { pastPrompt, presentPrompt, spokenPast, subjectByKey, subjectsFor } from "../cards.js";
 import { h } from "../dom.js";
 import { nextCard } from "../model.js";
 import { lift, sparkle, tuck } from "../motion.js";
@@ -14,7 +14,7 @@ const RETRY_AFTER = 3; // a forgotten card comes back after this many others
 /**
  * app.session = { shown, retries: [{ card, at }], current, revealed, draw }
  * `retries` are forgotten cards to ask again once `shown` reaches `at`.
- * `draw` is the random part of the current card: { person } for a verb or
+ * `draw` is the random part of the current card: { person }, a subject key, for a verb or
  * past card. It is kept so re-renders don't change it.
  * `revealing` fades the answer in on the next render only, so a re-render
  * (e.g. after a sync) doesn't replay it. `leaving` ignores taps during motion.
@@ -36,8 +36,8 @@ function pickCard(app, s) {
 
 function drawFor(card) {
   if (card.word.pos !== "verb") return {};
-  const persons = personsFor(card.word);
-  return { person: persons[Math.floor(Math.random() * persons.length)] };
+  const subjects = subjectsFor(card.word);
+  return { person: subjects[Math.floor(Math.random() * subjects.length)].key };
 }
 
 /** Record the answer, then put the card back into the deck and show the next. */
@@ -108,15 +108,15 @@ function cardContent(card, { person }) {
     return { prompt: english(word.en), body: [german(word.de), sub(word.rule)] };
   }
 
+  const subject = person && subjectByKey(person);
   if (card.kind === "past") {
-    const i = PERSONS.indexOf(person);
     const { forms, simple } = spokenPast(word);
     return {
-      prompt: english(pastPrompt(word, person)),
+      prompt: english(pastPrompt(word, subject)),
       body: [
-        german(`${germanSubject(word, person)} ${forms[i]}`),
+        german(`${subject.de} ${forms[subject.form]}`),
         sub(simple ? "Said in the simple past (Präteritum), not the Perfekt." : `Perfekt with ${forms[0].startsWith("bin") ? "sein" : "haben"}.`),
-        table(forms, i),
+        table(forms, subject.form),
         sub(word.note),
       ],
     };
@@ -134,11 +134,10 @@ function cardContent(card, { person }) {
   }
 
   if (word.pos === "verb") {
-    const i = PERSONS.indexOf(person);
     const { present } = conjugate(word);
     return {
-      prompt: english(presentPrompt(word, person)),
-      body: [german(`${germanSubject(word, person)} ${present[i]}`), table(present, i), sub(word.note)],
+      prompt: english(presentPrompt(word, subject)),
+      body: [german(`${subject.de} ${present[subject.form]}`), table(present, subject.form), sub(word.note)],
     };
   }
 

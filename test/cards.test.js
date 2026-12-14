@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { allCards, pastPrompt, presentPrompt, spokenPast } from "../src/cards.js";
+import { allCards, pastPrompt, presentPrompt, spokenPast, subjectByKey } from "../src/cards.js";
 import { buildCards, nextCard } from "../src/model.js";
 
 const load = (name) => JSON.parse(readFileSync(new URL(`../data/${name}.json`, import.meta.url)));
@@ -55,19 +55,22 @@ test("the past is the one you'd say: simple past for sein, haben, modals; else P
 });
 
 test("past prompts read as natural English", () => {
-  assert.equal(pastPrompt(byId.get("gehen"), "wir"), "we went (on foot)");
-  assert.equal(pastPrompt(byId.get("sein-verb"), "ich"), "I was");
-  assert.equal(pastPrompt(byId.get("sein-verb"), "du"), "you were");
-  assert.equal(pastPrompt(byId.get("sein-verb"), "Sie"), "you (formal) were");
-  assert.equal(pastPrompt(byId.get("passieren"), "er"), "it happened");
+  assert.equal(pastPrompt(byId.get("gehen"), subjectByKey("wir")), "we went (on foot)");
+  assert.equal(pastPrompt(byId.get("sein-verb"), subjectByKey("ich")), "I was");
+  assert.equal(pastPrompt(byId.get("sein-verb"), subjectByKey("du")), "you were");
+  assert.equal(pastPrompt(byId.get("sein-verb"), subjectByKey("Sie")), "you (formal) were");
+  assert.equal(pastPrompt(byId.get("sein-verb"), subjectByKey("sie-plural")), "they were");
+  assert.equal(pastPrompt(byId.get("sein-verb"), subjectByKey("sie")), "she was");
+  assert.equal(pastPrompt(byId.get("passieren"), subjectByKey("es")), "it happened");
 });
 
 test("present prompts read as natural English", () => {
-  assert.equal(presentPrompt(byId.get("sehen"), "ihr"), "you (plural) see");
-  assert.equal(presentPrompt(byId.get("gehen"), "er"), "he goes (on foot)");
-  assert.equal(presentPrompt(byId.get("sein-verb"), "ich"), "I am");
-  assert.equal(presentPrompt(byId.get("muessen"), "er"), "he must; has to");
-  assert.equal(presentPrompt(byId.get("kosten"), "er"), "it costs");
+  assert.equal(presentPrompt(byId.get("sehen"), subjectByKey("ihr")), "you (plural) see");
+  assert.equal(presentPrompt(byId.get("gehen"), subjectByKey("er")), "he goes (on foot)");
+  assert.equal(presentPrompt(byId.get("sein-verb"), subjectByKey("ich")), "I am");
+  assert.equal(presentPrompt(byId.get("muessen"), subjectByKey("sie")), "she must; has to");
+  assert.equal(presentPrompt(byId.get("gehen"), subjectByKey("sie-plural")), "they go (on foot)");
+  assert.equal(presentPrompt(byId.get("kosten"), subjectByKey("es")), "it costs");
 });
 
 // When new cards come up.
