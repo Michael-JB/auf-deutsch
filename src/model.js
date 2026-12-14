@@ -3,11 +3,11 @@
 // devices a set union, and means the scheduler can change and simply replay.
 //
 // Events (all have `id`, a unique string, `at`, ms since epoch, and `device`):
-//   { type: "review", card, result, article?, person? }
-//        result:  "again" (forgot, or a wrong tap) | "good" (remembered)
-//        article: the form tapped on a grammar card
-//        person:  the person asked for a verb (ich, du, …)
-// Other event types from earlier versions (add, hide) are ignored.
+//   { type: "review", card, result, person? }
+//        result:  "again" (forgot) | "good" (remembered)
+//        person:  the person asked for a verb or past card (ich, du, …)
+// Event types and cards from earlier versions (add, hide, the old grammar
+// cards) are ignored.
 
 import * as fsrs from "./fsrs.js";
 import { DAY_MS } from "./fsrs.js";
@@ -33,14 +33,14 @@ export function dueAt(memory, retention) {
 }
 
 /**
- * @param {Array} words  entries of data/words.json, then grammar cards, in teaching order
+ * @param {Array} entries all cards in teaching order, as made by allCards() in cards.js
  * @param {Array} events the merged event log, any order
  * @returns {Map<string, Card>}
  */
-export function buildCards(words, events, { retention = 0.9 } = {}) {
+export function buildCards(entries, events, { retention = 0.9 } = {}) {
   const cards = new Map();
-  words.forEach(({ id, kind = "word", ...word }, rank) => {
-    cards.set(id, { id, kind, word, rank, memory: null, due: null, firstReviewAt: null, reviews: [] });
+  entries.forEach(({ id, kind = "word", requires = [], ...word }, rank) => {
+    cards.set(id, { id, kind, word, requires, rank, memory: null, due: null, firstReviewAt: null, reviews: [] });
   });
 
   for (const e of [...events].sort(compareEvents)) {
@@ -51,7 +51,7 @@ export function buildCards(words, events, { retention = 0.9 } = {}) {
     card.memory = fsrs.review(card.memory, grade, e.at);
     card.due = dueAt(card.memory, retention);
     card.firstReviewAt ??= e.at;
-    card.reviews.push({ at: e.at, result: e.result, article: e.article, stability: card.memory.stability });
+    card.reviews.push({ at: e.at, result: e.result, stability: card.memory.stability });
   }
   return cards;
 }
@@ -61,26 +61,27 @@ export function cardStatus(card) {
   return card.memory.stability >= KNOWN_STABILITY_DAYS ? "known" : "learning";
 }
 
-export const WORDS_PER_GRAMMAR_CARD = 5;
-
 /**
  * The next card to practise: the due card least likely to be remembered, or
- * if nothing is due, the next new card. A new grammar card comes up after
- * every WORDS_PER_GRAMMAR_CARD new words. Cards for which `isAvailable` is
- * false are skipped (a grammar card waits for the words its examples need).
- * Null when there is nothing left.
+ * if nothing is due, a new card. New cards alternate between the next word
+ * and the next practice card (a past form or a sentence). A practice card is
+ * ready once every card it requires has been practised; ready ones come in
+ * the order they became ready. Null when there is nothing left.
  */
-export function nextCard(cards, now, isAvailable = () => true) {
-  const all = [...cards.values()].filter(isAvailable);
+export function nextCard(cards, now) {
+  const all = [...cards.values()];
   const recall = (c) => fsrs.retrievability((now - c.memory.lastReview) / DAY_MS, c.memory.stability);
   const due = all.filter((c) => c.memory && c.due <= now).sort((a, b) => recall(a) - recall(b));
   if (due.length) return due[0];
 
-  const seen = (kind) => all.filter((c) => c.kind === kind && c.memory).length;
-  const firstNew = (kind) =>
-    all.filter((c) => c.kind === kind && !c.memory).sort((a, b) => a.rank - b.rank)[0];
-  const word = firstNew("word");
-  const grammar = firstNew("grammar");
-  const grammarTurn = seen("word") >= WORDS_PER_GRAMMAR_CARD * (seen("grammar") + 1);
-  return (grammarTurn ? grammar ?? word : word ?? grammar) ?? null;
+  const fresh = all.filter((c) => !c.memory);
+  const word = fresh.filter((c) => c.kind === "word").sort((a, b) => a.rank - b.rank)[0];
+  const readyAt = (c) => Math.max(0, ...c.requires.map((id) => cards.get(id).firstReviewAt));
+  const practice = fresh
+    .filter((c) => c.kind !== "word" && c.requires.every((id) => cards.get(id).memory))
+    .sort((a, b) => readyAt(a) - readyAt(b) || a.rank - b.rank)[0];
+
+  const last = all.filter((c) => c.memory).sort((a, b) => b.firstReviewAt - a.firstReviewAt)[0];
+  const practiceTurn = last?.kind === "word";
+  return (practiceTurn ? practice ?? word : word ?? practice) ?? null;
 }

@@ -1,12 +1,10 @@
-// The review loop. English prompt → say the German → reveal → Forgot / Got it.
-// Nouns: say the article with the word; the revealed card is tinted by gender.
+// The review loop: English prompt → say the German → Show → Forgot / Got it.
 // After an answer the card goes back into the deck (see motion.js).
-// Verbs: each review asks for one person, e.g. "to go · du".
-// Grammar: each review is a fresh example; either tap the form or say it.
+// What each kind of card shows is in cardContent below; README.md describes them.
 
 import { PERSONS, PERSON_LABELS, conjugate } from "../conjugate.js";
+import { germanSubject, pastPrompt, personsFor, spokenPast } from "../cards.js";
 import { h } from "../dom.js";
-import { example, isReady } from "../grammar.js";
 import { nextCard } from "../model.js";
 import { lift, sparkle, tuck } from "../motion.js";
 import { dueTomorrow } from "../stats.js";
@@ -14,14 +12,14 @@ import { dueTomorrow } from "../stats.js";
 const RETRY_AFTER = 3; // a forgotten card comes back after this many others
 
 /**
- * app.session = { shown, retries: [{ card, at }], current, revealed, tapped, draw }
+ * app.session = { shown, retries: [{ card, at }], current, revealed, draw }
  * `retries` are forgotten cards to ask again once `shown` reaches `at`.
- * `draw` is the random part of the current card: { person } for a verb,
- * { example } for a grammar card. It is kept so re-renders don't change it.
+ * `draw` is the random part of the current card: { person } for a verb or
+ * past card. It is kept so re-renders don't change it.
  * `revealing` fades the answer in on the next render only, so a re-render
  * (e.g. after a sync) doesn't replay it. `leaving` ignores taps during motion.
  */
-const newSession = () => ({ shown: 0, retries: [], current: null, revealed: false, tapped: null, draw: null, revealing: false, leaving: false });
+const newSession = () => ({ shown: 0, retries: [], current: null, revealed: false, draw: null, revealing: false, leaving: false });
 
 function pickCard(app, s) {
   const retry = s.retries.find((r) => r.at <= s.shown);
@@ -29,21 +27,17 @@ function pickCard(app, s) {
     s.retries = s.retries.filter((r) => r !== retry);
     return app.cards.get(retry.card);
   }
-  const seen = seenWords(app);
-  const next = nextCard(app.cards, Date.now(), (c) => c.kind !== "grammar" || isReady(c.id, seen));
+  const next = nextCard(app.cards, Date.now());
   if (next) return next;
   // Nothing else to show: bring a pending retry forward rather than stop.
   const pending = s.retries.shift();
   return pending ? app.cards.get(pending.card) : null;
 }
 
-/** Ids of the words you have practised at least once. */
-const seenWords = (app) => new Set([...app.cards.values()].filter((c) => c.kind === "word" && c.memory).map((c) => c.id));
-
-function drawFor(app, card) {
-  if (card.kind === "grammar") return { example: example(card.id, app.wordsById, seenWords(app)) };
-  if (card.word.pos === "verb") return { person: PERSONS[Math.floor(Math.random() * PERSONS.length)] };
-  return {};
+function drawFor(card) {
+  if (card.word.pos !== "verb") return {};
+  const persons = personsFor(card.word);
+  return { person: persons[Math.floor(Math.random() * persons.length)] };
 }
 
 /** Record the answer, then put the card back into the deck and show the next. */
@@ -53,11 +47,11 @@ async function answer(app, card, result, button) {
   s.leaving = true;
   const el = button.closest(".card");
   if (result === "good") sparkle(button);
-  const extra = { ...(s.tapped && { article: s.tapped }), ...(s.draw.person && { person: s.draw.person }) };
+  const extra = s.draw.person ? { person: s.draw.person } : {};
   await Promise.all([lift(el), app.record("review", { card: card.id, result, ...extra })]);
   s.shown++;
   if (result === "again") s.retries.push({ card: card.id, at: s.shown + RETRY_AFTER });
-  Object.assign(s, { current: null, revealed: false, tapped: null, draw: null, leaving: false });
+  Object.assign(s, { current: null, revealed: false, draw: null, leaving: false });
   el.remove();
   app.render();
   tuck(el, document.querySelector("#main .deck"));
@@ -69,38 +63,26 @@ export function practiseView(app) {
   if (!s.current) {
     const card = pickCard(app, s);
     if (!card) return doneView(app);
-    Object.assign(s, { current: card.id, draw: drawFor(app, card) });
+    Object.assign(s, { current: card.id, draw: drawFor(card) });
   }
   const card = app.cards.get(s.current);
   const revealing = s.revealing;
   s.revealing = false;
 
-  const { prompt, options, answer: correct, body } = cardContent(card, s);
-  const reveal = (tapped = null) => {
-    Object.assign(s, { revealed: true, tapped, revealing: true });
+  const { prompt, body } = cardContent(card, s.draw);
+  const reveal = () => {
+    Object.assign(s, { revealed: true, revealing: true });
     app.render();
   };
   const done = (result) => (e) => answer(app, card, result, e.currentTarget);
-
-  let controls;
-  if (!s.revealed) {
-    controls = options
-      ? h("div", { class: "actions" }, options.map((o) => h("button", { onclick: () => reveal(o) }, o)))
-      : h("div", { class: "actions" }, h("button", { class: "primary", onclick: () => reveal() }, "Show"));
-  } else if (options && s.tapped !== correct) {
-    controls = h("div", { class: "actions" }, h("button", { class: "primary", onclick: done("again") }, "Continue"));
-  } else if (card.kind === "grammar" && options) {
-    // A right tap is the whole answer: nothing to self-grade.
-    controls = h("div", { class: "actions" }, h("button", { class: "primary", onclick: done("good") }, "Continue"));
-  } else {
-    controls = h("div", { class: "actions" },
+  const controls = s.revealed
+    ? h("div", { class: "actions" },
       h("button", { onclick: done("again") }, "Forgot"),
-      h("button", { class: "primary", onclick: done("good") }, "Got it"),
-    );
-  }
+      h("button", { class: "primary", onclick: done("good") }, "Got it"))
+    : h("div", { class: "actions" }, h("button", { class: "primary", onclick: reveal }, "Show"));
 
   // Once revealed, a noun's card is tinted by gender, to build an association.
-  const gender = s.revealed && card.word.pos === "noun" ? `gender-${card.word.article}` : null;
+  const gender = s.revealed && card.kind === "word" && card.word.pos === "noun" ? `gender-${card.word.article}` : null;
   const classes = ["card", gender, revealing && "revealing"].filter(Boolean).join(" ");
   // The card fills the screen, so its buttons stay in one place near the
   // bottom; two blank cards peek out below it as the rest of the deck.
@@ -112,68 +94,60 @@ export function practiseView(app) {
         h("div", { class: "face" }, prompt, s.revealed && h("div", { class: "answer" }, body), controls))));
 }
 
-/** What a card shows: its prompt, optional tap options and the answer side. */
-function cardContent(card, s) {
+/** What a card shows: its English prompt and the answer side. */
+function cardContent(card, { person }) {
   const { word } = card;
-  const mark = (form) => h("span", { class: s.tapped === form || !s.tapped ? "right" : "wrong" }, form);
-  const note = word.note && h("p", { class: "sub" }, word.note);
+  const english = (...text) => h("p", { class: "english" }, ...text);
+  const german = (...text) => h("p", { class: "german" }, ...text);
+  const sub = (text) => text && h("p", { class: "sub" }, text);
+  const table = (forms, current) => word.subject !== "es" && h("table", { class: "conjugation" },
+    PERSON_LABELS.map((label, j) =>
+      h("tr", { class: j === current ? "current" : null }, h("td", {}, label), h("td", {}, forms[j]))));
 
-  if (card.kind === "grammar") {
-    const ex = s.draw.example;
-    const why = h("p", { class: "sub" }, word.explain);
-    if (ex.ask === "tap") {
-      return {
-        prompt: [h("p", { class: "english" }, `${ex.before} ___ ${ex.after}`), h("p", { class: "sub" }, ex.hint)],
-        options: ex.options,
-        answer: ex.answer,
-        body: [
-          h("p", { class: "german" }, `${ex.before} `, mark(ex.answer), ` ${ex.after}`),
-          h("p", { class: "sub" }, `${ex.english} (${ex.noun})`),
-          why,
-        ],
-      };
-    }
+  if (card.kind === "sentence") {
+    return { prompt: english(word.en), body: [german(word.de), sub(word.rule)] };
+  }
+
+  if (card.kind === "past") {
+    const i = PERSONS.indexOf(person);
+    const { forms, simple } = spokenPast(word);
     return {
-      prompt: h("p", { class: "english" }, ex.prompt),
-      body: [h("p", { class: "german" }, ex.answer), h("p", { class: "sub" }, ex.english), why],
+      prompt: english(pastPrompt(word, person)),
+      body: [
+        german(`${germanSubject(word, person, true)} ${forms[i]}`),
+        sub(simple ? "Said in the simple past (Präteritum), not the Perfekt." : `Perfekt with ${forms[0].startsWith("bin") ? "sein" : "haben"}.`),
+        table(forms, i),
+        sub(word.note),
+      ],
     };
   }
 
   if (word.pos === "noun") {
     return {
-      prompt: h("p", { class: "english" }, word.en),
+      prompt: english(word.en),
       body: [
-        h("p", { class: "german" }, h("span", { class: `article-${word.article}` }, word.article), ` ${word.de}`),
-        word.plural && h("p", { class: "sub" }, `Plural: die ${word.plural}`),
-        note,
+        german(h("span", { class: `article-${word.article}` }, word.article), ` ${word.de}`),
+        word.plural && sub(`Plural: die ${word.plural}`),
+        sub(word.note),
       ],
     };
   }
 
   if (word.pos === "verb") {
-    const { person } = s.draw;
     const i = PERSONS.indexOf(person);
-    const { present, perfekt, past } = conjugate(word);
-    const pastForms = past ?? perfekt;
+    const { present } = conjugate(word);
     return {
-      prompt: h("p", { class: "english" }, word.en, h("span", { class: "person" }, ` · ${person}`)),
-      body: [
-        h("p", { class: "german" }, `${person} ${present[i]}`),
-        pastForms && h("p", { class: "sub" }, `${person} ${pastForms[i]}`),
-        h("table", { class: "conjugation" },
-          PERSON_LABELS.map((label, j) =>
-            h("tr", { class: j === i ? "current" : null }, h("td", {}, label), h("td", {}, present[j])))),
-        note,
-      ],
+      prompt: english(word.en, h("span", { class: "person" }, ` · ${germanSubject(word, person)}`)),
+      body: [german(`${germanSubject(word, person)} ${present[i]}`), table(present, i), sub(word.note)],
     };
   }
 
-  return { prompt: h("p", { class: "english" }, word.en), body: [h("p", { class: "german" }, word.de), note] };
+  return { prompt: english(word.en), body: [german(word.de), sub(word.note)] };
 }
 
 function doneView(app) {
   return h("section", { class: "done" },
     h("p", { class: "big" }, "Fertig!"),
-    h("p", { class: "sub" }, `You've seen every word. ${dueTomorrow(app.cards, Date.now())} due tomorrow.`),
+    h("p", { class: "sub" }, `You've seen every card. ${dueTomorrow(app.cards, Date.now())} due tomorrow.`),
   );
 }

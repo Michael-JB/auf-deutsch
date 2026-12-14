@@ -1,0 +1,6 @@
+[
+{"id":"akkusativ","rule":"Akkusativ: the object of the verb. der → den, ein → einen, kein → keinen; die and das stay the same."},
+{"id":"modal","rule":"Modal verb second, the other verb at the end."},
+{"id":"past","rule":"haben or sein second, the participle at the end. sein, haben and the modal verbs use the simple past: war, hatte, musste."},
+{"id":"trennbar","rule":"Separable verb: the prefix goes to the end. After a modal verb it stays joined: muss … umsteigen."}
+]

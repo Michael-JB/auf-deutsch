@@ -3,7 +3,7 @@
 
 import { h, toast } from "./dom.js";
 import { icon } from "./icons.js";
-import { grammarCards } from "./grammar.js";
+import { allCards } from "./cards.js";
 import { buildCards } from "./model.js";
 import { openStore } from "./store.js";
 import { gitHub, monthOf, sync } from "./sync.js";
@@ -30,8 +30,7 @@ const SYNC_DELAY_MS = 15_000;
 const app = {
   store: null,
   deviceId: null,
-  seed: [],
-  wordsById: new Map(), // for grammar examples
+  entries: [], // every card's data, from data/words.json and data/sentences.json
   events: [],
   cards: new Map(),
   settings: { ...DEFAULT_SETTINGS },
@@ -52,7 +51,7 @@ const app = {
   },
 
   rebuild() {
-    this.cards = buildCards([...this.seed, ...grammarCards()], this.events);
+    this.cards = buildCards(this.entries, this.events);
   },
 
   async saveSettings(patch) {
@@ -139,12 +138,11 @@ async function main() {
   app.sync.lastSync = (await app.store.getMeta("lastSync")) ?? null;
   if (app.sync.lastSync) app.sync.state = "ok";
 
-  const [seed, events] = await Promise.all([
-    fetch("data/words.json").then((r) => r.json()),
-    app.store.allEvents(),
+  const load = (name) => fetch(`data/${name}.json`).then((r) => r.json());
+  const [words, sentences, topics, events] = await Promise.all([
+    load("words"), load("sentences"), load("topics"), app.store.allEvents(),
   ]);
-  app.seed = seed;
-  app.wordsById = new Map(seed.map((w) => [w.id, w]));
+  app.entries = allCards({ words, sentences, topics });
   app.events = events;
   app.rebuild();
 

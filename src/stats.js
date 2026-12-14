@@ -3,7 +3,7 @@
 import { KNOWN_STABILITY_DAYS, cardStatus } from "./model.js";
 import { addDays, dayKey, dayStart } from "./time.js";
 
-/** Words only: grammar cards are not counted. */
+/** Words only: past and sentence cards are not counted. */
 export function countByStatus(cards) {
   const counts = { new: 0, learning: 0, known: 0 };
   for (const card of cards.values()) if (card.kind === "word") counts[cardStatus(card)]++;
