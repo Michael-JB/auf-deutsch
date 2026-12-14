@@ -179,6 +179,10 @@ nav#tabs .icon-progress { stroke-width: 2.6; }
 .face { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .face .answer { flex: 0 1 auto; min-height: 0; overflow-y: auto; }
 .face .actions { margin-top: auto; padding-top: 20px; }
+/* Asking: the prompt large in the middle; tap the card to show the answer. */
+.card.asking { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.card.asking .english { margin: auto 0; text-align: center; font-size: 34px; }
+.hint { text-align: center; color: var(--sub); font-size: 14px; padding-top: 20px; }
 
 /* Motion; the card motion itself is in src/motion.js. */
 .card.revealing .answer { animation: answer-in 0.25s ease-out; }

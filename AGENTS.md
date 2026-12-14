@@ -2,7 +2,7 @@
 
 ## Cards
 
-English prompt → say the German → *Show* → *Forgot* / *Got it*.
+English prompt → say the German → tap to show → *Forgot* / *Got it*.
 
 - **Word**: each entry in `data/words.json`. Nouns are said with their
   article. Verbs ask a random subject in natural English: *she goes* →
@@ -13,8 +13,10 @@ English prompt → say the German → *Show* → *Forgot* / *Got it*.
   under the answer.
 
 Each card is scheduled on its own (FSRS, 90% recall). *Forgot* brings it
-back ten cards later. New cards alternate between the next word and the
-next ready past or sentence; those wait until their words are practised.
+back ten cards later. Up to 20 new cards a day, one in every five while
+reviews are due. New cards alternate between the next word and the next
+ready past or sentence (which take turns); those wait until their words are
+practised.
 
 ## Adding data
 

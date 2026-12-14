@@ -1,6 +1,6 @@
-// The review loop: English prompt → say the German → Show → Forgot / Got it.
+// The review loop: English prompt → say the German → tap to show → Forgot / Got it.
 // After an answer the card goes back into the deck (see motion.js).
-// What each kind of card shows is in cardContent below; README.md describes them.
+// What each kind of card shows is in cardContent below; AGENTS.md describes them.
 
 import { PERSON_LABELS, conjugate } from "../conjugate.js";
 import { pastPrompt, presentPrompt, spokenPast, subjectByKey, subjectsFor } from "../cards.js";
@@ -79,18 +79,23 @@ export function practiseView(app) {
     ? h("div", { class: "actions" },
       h("button", { onclick: done("again") }, "Forgot"),
       h("button", { class: "primary", onclick: done("good") }, "Got it"))
-    : h("div", { class: "actions" }, h("button", { class: "primary", onclick: reveal }, "Show"));
+    : h("p", { class: "hint" }, "Tap to show");
 
   // Once revealed, a noun's card is tinted by gender, to build an association.
   const gender = s.revealed && card.kind === "word" && card.word.pos === "noun" ? `gender-${card.word.article}` : null;
-  const classes = ["card", gender, revealing && "revealing"].filter(Boolean).join(" ");
+  const classes = ["card", gender, revealing && "revealing", !s.revealed && "asking"].filter(Boolean).join(" ");
+  // Before the answer, the whole card is the button that shows it.
+  const tap = !s.revealed && {
+    role: "button", tabindex: 0, "aria-label": "Show the answer",
+    onclick: reveal, onkeydown: (e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), reveal()),
+  };
   // The card fills the screen, so its buttons stay in one place near the
   // bottom; two blank cards peek out below it as the rest of the deck.
   return h("section", { class: "practise" },
     h("div", { class: "deck" },
       h("div", { class: "back b2" }),
       h("div", { class: "back b1" }),
-      h("div", { class: classes },
+      h("div", { class: classes, ...tap },
         h("div", { class: "face" }, prompt, s.revealed && h("div", { class: "answer" }, body), controls))));
 }
 
@@ -152,6 +157,6 @@ function cardContent(card, { person }) {
 function doneView(app) {
   return h("section", { class: "done" },
     h("p", { class: "big" }, "Fertig!"),
-    h("p", { class: "sub" }, `You've seen every card. ${dueTomorrow(app.cards, Date.now())} due tomorrow.`),
+    h("p", { class: "sub" }, `That's all for today. ${dueTomorrow(app.cards, Date.now())} due tomorrow.`),
   );
 }
