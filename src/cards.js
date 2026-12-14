@@ -75,9 +75,9 @@ export function pastPrompt(verb, subject) {
 export function allCards({ words, sentences, topics }) {
   const rules = new Map(topics.map((t) => [t.id, t.rule]));
   const verbs = words.filter((w) => w.pos === "verb");
-  return [
-    ...words.map((w) => ({ kind: "word", ...w })),
-    ...verbs.map((v) => ({ ...v, id: `${v.id}.past`, kind: "past", requires: [v.id] })),
-    ...sentences.map(({ words: requires, ...s }) => ({ ...s, kind: "sentence", rule: rules.get(s.topic), requires })),
-  ];
+  const pasts = verbs.map((v) => ({ ...v, id: `${v.id}.past`, kind: "past", requires: [v.id] }));
+  const said = sentences.map(({ words: requires, ...s }) => ({ ...s, kind: "sentence", rule: rules.get(s.topic), requires }));
+  // Past forms and sentences take turns, so neither waits for the other.
+  const practice = Array.from({ length: Math.max(pasts.length, said.length) }, (_, i) => [pasts[i], said[i]]).flat().filter(Boolean);
+  return [...words.map((w) => ({ kind: "word", ...w })), ...practice];
 }

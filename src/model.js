@@ -61,25 +61,36 @@ export function cardStatus(card) {
   return card.memory.stability >= KNOWN_STABILITY_DAYS ? "known" : "learning";
 }
 
+export const NEW_PER_DAY = 20;
+const NEW_EVERY = 5; // while reviews are due, every fifth card is new
+
 /**
- * The next card to practise: the due card least likely to be remembered, or
- * if nothing is due, a new card. New cards alternate between the next word
- * and the next practice card (a past form or a sentence). A practice card is
- * ready once every card it requires has been practised; ready ones come in
- * the order they became ready. Null when there is nothing left.
+ * The next card to practise. Due cards come first, least likely remembered
+ * first, but every fifth card of the day is new, up to NEW_PER_DAY new cards
+ * a day. New cards alternate between the next word and the next practice
+ * card (a past form or a sentence). A practice card is ready once every card
+ * it requires has been practised; ready ones come in the order allCards()
+ * gives. Null when there is nothing left for today.
  */
 export function nextCard(cards, now) {
   const all = [...cards.values()];
-  const recall = (c) => fsrs.retrievability((now - c.memory.lastReview) / DAY_MS, c.memory.stability);
-  const due = all.filter((c) => c.memory && c.due <= now).sort((a, b) => recall(a) - recall(b));
-  if (due.length) return due[0];
+  const today = dayStart(now);
+  const newToday = all.filter((c) => c.firstReviewAt >= today).length;
+  const reviewsToday = all.reduce((n, c) => n + c.reviews.filter((r) => r.at >= today).length, 0);
 
+  const recall = (c) => fsrs.retrievability((now - c.memory.lastReview) / DAY_MS, c.memory.stability);
+  const due = all.filter((c) => c.memory && c.due <= now).sort((a, b) => recall(a) - recall(b))[0];
+  const fresh = newToday < NEW_PER_DAY ? newCard(cards, all) : null;
+  if (due && fresh && (reviewsToday + 1) % NEW_EVERY === 0) return fresh;
+  return due ?? fresh ?? null;
+}
+
+function newCard(cards, all) {
   const fresh = all.filter((c) => !c.memory);
   const word = fresh.filter((c) => c.kind === "word").sort((a, b) => a.rank - b.rank)[0];
-  const readyAt = (c) => Math.max(0, ...c.requires.map((id) => cards.get(id).firstReviewAt));
   const practice = fresh
     .filter((c) => c.kind !== "word" && c.requires.every((id) => cards.get(id).memory))
-    .sort((a, b) => readyAt(a) - readyAt(b) || a.rank - b.rank)[0];
+    .sort((a, b) => a.rank - b.rank)[0];
 
   const last = all.filter((c) => c.memory).sort((a, b) => b.firstReviewAt - a.firstReviewAt)[0];
   const practiceTurn = last?.kind === "word";

@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { DAY_MS } from "../src/fsrs.js";
-import { buildCards, cardStatus, nextCard } from "../src/model.js";
+import { NEW_PER_DAY, buildCards, cardStatus, nextCard } from "../src/model.js";
 
 const T0 = new Date(2026, 0, 5, 12).getTime(); // local noon
 const words = [
@@ -53,4 +53,19 @@ test("due reviews come before new words", () => {
 test("nothing left once every word is seen and none are due", () => {
   const cards = buildCards(words, words.map((w) => review(w.id, T0, "good")));
   assert.equal(nextCard(cards, T0 + 1000), null);
+});
+
+test("new cards stop after the daily limit", () => {
+  const many = Array.from({ length: NEW_PER_DAY + 1 }, (_, i) => ({ id: `w${i}`, pos: "other", de: `w${i}`, en: `w${i}` }));
+  const cards = buildCards(many, many.slice(0, NEW_PER_DAY).map((w, i) => review(w.id, T0 + i, "good")));
+  assert.equal(nextCard(cards, T0 + 1000), null);
+  assert.equal(nextCard(cards, T0 + DAY_MS).id, `w${NEW_PER_DAY}`);
+});
+
+test("every fifth card of the day is new while reviews are due", () => {
+  const later = T0 + 60 * DAY_MS; // haus and gehen are both due
+  const base = [review("haus", T0, "good"), review("gehen", T0, "good")];
+  const today = (k) => Array.from({ length: k }, (_, i) => review("haus", later + i, "again"));
+  assert.equal(nextCard(buildCards(words, [...base, ...today(3)]), later + 10).id, "gehen");
+  assert.equal(nextCard(buildCards(words, [...base, ...today(4)]), later + 10).id, "gross");
 });
