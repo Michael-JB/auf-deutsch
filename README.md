@@ -12,13 +12,15 @@ Every card is English → German: say the German, tap *Show*, then *Forgot* or
 
 | Card     | Asks                                                  | Made from                    |
 |----------|-------------------------------------------------------|------------------------------|
-| Word     | *house* → das Haus; *to go · du* → du gehst           | each entry in `words.json`   |
+| Word     | *house* → das Haus; *you go (on foot)* → du gehst | each entry in `words.json`  |
 | Past     | *we went (on foot)* → wir sind gegangen               | each verb in `words.json`    |
 | Sentence | *I need an appointment.* → Ich brauche einen Termin.  | each entry in `sentences.json` |
 
 - Nouns are said with their article; on *Show* the card turns the gender's
   colour (der blue, die red, das green).
-- Verbs and past cards ask a random person each time.
+- Verbs and past cards ask a random person each time, in natural English
+  made from `en` and `enPast`. Plain "you" is du; "you (plural)" is ihr;
+  "you (formal)" is Sie.
 - A past card asks for the past you'd actually say: the simple past for sein,
   haben and the modal verbs (*wir waren*), the Perfekt for everything else.
 - A sentence shows its topic's rule under the answer. Close enough counts,
@@ -74,8 +76,9 @@ so they come up next.
 - `topic`: an id from `topics.json`.
 - `words`: the ids of the vocabulary it uses; the sentence waits until you've
   practised them all. Use only words in `words.json`.
-- `en` unique; mark "you" as (du), (ihr) or (Sie), and add a bracket wherever
-  the English allows more than one German sentence.
+- `en` unique, in plain English: "you" is du, "you … (plural)" is ihr,
+  "you … (formal)" is Sie. Add a bracket wherever the English allows more
+  than one German sentence.
 - Only use grammar already learned. Not yet: Dativ, weil/dass.
 
 **`topics.json`**: grammar topics, each with the one-line `rule` shown under

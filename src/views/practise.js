@@ -3,7 +3,7 @@
 // What each kind of card shows is in cardContent below; README.md describes them.
 
 import { PERSONS, PERSON_LABELS, conjugate } from "../conjugate.js";
-import { germanSubject, pastPrompt, personsFor, spokenPast } from "../cards.js";
+import { germanSubject, pastPrompt, personsFor, presentPrompt, spokenPast } from "../cards.js";
 import { h } from "../dom.js";
 import { nextCard } from "../model.js";
 import { lift, sparkle, tuck } from "../motion.js";
@@ -114,7 +114,7 @@ function cardContent(card, { person }) {
     return {
       prompt: english(pastPrompt(word, person)),
       body: [
-        german(`${germanSubject(word, person, true)} ${forms[i]}`),
+        german(`${germanSubject(word, person)} ${forms[i]}`),
         sub(simple ? "Said in the simple past (Präteritum), not the Perfekt." : `Perfekt with ${forms[0].startsWith("bin") ? "sein" : "haben"}.`),
         table(forms, i),
         sub(word.note),
@@ -137,7 +137,7 @@ function cardContent(card, { person }) {
     const i = PERSONS.indexOf(person);
     const { present } = conjugate(word);
     return {
-      prompt: english(word.en, h("span", { class: "person" }, ` · ${germanSubject(word, person)}`)),
+      prompt: english(presentPrompt(word, person)),
       body: [german(`${germanSubject(word, person)} ${present[i]}`), table(present, i), sub(word.note)],
     };
   }

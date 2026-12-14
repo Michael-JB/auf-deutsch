@@ -159,7 +159,6 @@ nav#tabs .icon-progress { stroke-width: 2.6; }
 .card.gender-der { background: color-mix(in srgb, var(--der) 10%, var(--surface)); border-color: color-mix(in srgb, var(--der) 35%, var(--border)); }
 .card.gender-die { background: color-mix(in srgb, var(--die) 10%, var(--surface)); border-color: color-mix(in srgb, var(--die) 35%, var(--border)); }
 .card.gender-das { background: color-mix(in srgb, var(--das) 10%, var(--surface)); border-color: color-mix(in srgb, var(--das) 35%, var(--border)); }
-.person { color: var(--accent); }
 .answer { border-top: 1px solid var(--border); margin-top: 20px; padding-top: 16px; display: grid; gap: 6px; }
 .german { font-size: 24px; }
 .right { color: var(--right); }

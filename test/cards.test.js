@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { allCards, pastPrompt, spokenPast } from "../src/cards.js";
+import { allCards, pastPrompt, presentPrompt, spokenPast } from "../src/cards.js";
 import { buildCards, nextCard } from "../src/model.js";
 
 const load = (name) => JSON.parse(readFileSync(new URL(`../data/${name}.json`, import.meta.url)));
@@ -57,9 +57,17 @@ test("the past is the one you'd say: simple past for sein, haben, modals; else P
 test("past prompts read as natural English", () => {
   assert.equal(pastPrompt(byId.get("gehen"), "wir"), "we went (on foot)");
   assert.equal(pastPrompt(byId.get("sein-verb"), "ich"), "I was");
-  assert.equal(pastPrompt(byId.get("sein-verb"), "du"), "you (du) were");
-  assert.equal(pastPrompt(byId.get("sein-verb"), "Sie"), "they were");
+  assert.equal(pastPrompt(byId.get("sein-verb"), "du"), "you were");
+  assert.equal(pastPrompt(byId.get("sein-verb"), "Sie"), "you (formal) were");
   assert.equal(pastPrompt(byId.get("passieren"), "er"), "it happened");
+});
+
+test("present prompts read as natural English", () => {
+  assert.equal(presentPrompt(byId.get("sehen"), "ihr"), "you (plural) see");
+  assert.equal(presentPrompt(byId.get("gehen"), "er"), "he goes (on foot)");
+  assert.equal(presentPrompt(byId.get("sein-verb"), "ich"), "I am");
+  assert.equal(presentPrompt(byId.get("muessen"), "er"), "he must; has to");
+  assert.equal(presentPrompt(byId.get("kosten"), "er"), "it costs");
 });
 
 // When new cards come up.

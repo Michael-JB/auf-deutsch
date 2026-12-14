@@ -8,17 +8,43 @@
 
 import { PERSONS, conjugate } from "./conjugate.js";
 
-// The English and German subject for each person in a past prompt.
-// PERSONS's "Sie" also stands for sie (they), which reads better in English.
-const EN_SUBJECT = { ich: "I", du: "you (du)", er: "he", wir: "we", ihr: "you (ihr)", Sie: "they" };
-const DE_SUBJECT = { ich: "ich", du: "du", er: "er", wir: "wir", ihr: "ihr", Sie: "sie" };
+// The English subject for each person: plain "you" is du.
+const EN_SUBJECT = { ich: "I", du: "you", er: "he", wir: "we", ihr: "you (plural)", Sie: "you (formal)" };
 
 /** The persons a verb is asked in: just "es" for verbs like kosten. */
 export const personsFor = (verb) => (verb.subject === "es" ? ["er"] : PERSONS);
 
 /** How a person is shown in German, for this verb ("es" for an es-verb). */
-export const germanSubject = (verb, person, past = false) =>
-  verb.subject === "es" ? "es" : past ? DE_SUBJECT[person] : person;
+export const germanSubject = (verb, person) => (verb.subject === "es" ? "es" : person);
+
+/** The English subject: "it" for an es-verb. */
+const englishSubject = (verb, person) => (verb.subject === "es" ? "it" : EN_SUBJECT[person]);
+
+const MODALS = new Set(["can", "must", "may", "should", "will"]);
+const BE = { ich: "am", er: "is" };
+
+/** One English verb in the present for a person: go → goes, be → is. */
+function presentForm(verb, person) {
+  if (verb === "be") return BE[person] ?? "are";
+  if (person !== "er" || MODALS.has(verb)) return verb;
+  if (verb === "have") return "has";
+  if (/(s|x|z|ch|sh|o)$/.test(verb)) return `${verb}es`;
+  if (/[^aeiou]y$/.test(verb)) return `${verb.slice(0, -1)}ies`;
+  return `${verb}s`;
+}
+
+/**
+ * The English prompt of a present verb card, from its `en`:
+ * "to see" → "you (plural) see", "must; to have to" → "he must; has to".
+ */
+export function presentPrompt(verb, person) {
+  const p = verb.subject === "es" ? "er" : person;
+  const meanings = verb.en.split("; ").map((meaning) => {
+    const [first, ...rest] = meaning.replace(/^to /, "").split(" ");
+    return [presentForm(first, p), ...rest].join(" ");
+  });
+  return `${englishSubject(verb, person)} ${meanings.join("; ")}`;
+}
 
 /**
  * The past you'd actually say: the simple past (Präteritum) for sein, haben
@@ -32,9 +58,8 @@ export function spokenPast(verb) {
 
 /** The English prompt of a past card: "we went (on foot)", "it happened". */
 export function pastPrompt(verb, person) {
-  if (verb.subject === "es") return `it ${verb.enPast}`;
-  const were = ["du", "wir", "ihr", "Sie"].includes(person); // you were, we were, they were
-  return `${EN_SUBJECT[person]} ${were ? verb.enPast.replace(/\bwas\b/g, "were") : verb.enPast}`;
+  const were = verb.subject !== "es" && !["ich", "er"].includes(person); // you were, we were
+  return `${englishSubject(verb, person)} ${were ? verb.enPast.replace(/\bwas\b/g, "were") : verb.enPast}`;
 }
 
 /** Every card, in teaching order: words, then past forms, then sentences. */
