@@ -2,6 +2,7 @@
 // between views and runs sync. Views are plain functions (app) => element.
 
 import { h, toast } from "./dom.js";
+import { icon } from "./icons.js";
 import { grammarCards } from "./grammar.js";
 import { buildCards } from "./model.js";
 import { openStore } from "./store.js";
@@ -148,7 +149,7 @@ async function main() {
   app.rebuild();
 
   document.getElementById("tabs").replaceChildren(
-    ...TABS.map(([id, label]) => h("button", { "data-tab": id, onclick: () => app.go(id) }, label)),
+    ...TABS.map(([id, label]) => h("button", { "data-tab": id, onclick: () => app.go(id) }, icon(id), h("span", {}, label))),
   );
   document.getElementById("sync-notice").addEventListener("click", () => app.go("settings"));
   window.addEventListener("hashchange", () => app.render());
