@@ -9,7 +9,7 @@ import { nextCard } from "../model.js";
 import { lift, sparkle, tuck } from "../motion.js";
 import { dueTomorrow } from "../stats.js";
 
-const RETRY_AFTER = 3; // a forgotten card comes back after this many others
+const RETRY_AFTER = 10; // a forgotten card comes back after this many others
 
 /**
  * app.session = { shown, retries: [{ card, at }], current, revealed, draw }
@@ -94,6 +94,10 @@ export function practiseView(app) {
         h("div", { class: "face" }, prompt, s.revealed && h("div", { class: "answer" }, body), controls))));
 }
 
+/** A word's example sentence, German above English. Shown, never asked. */
+export const exampleOf = (word) => word.example && h("div", { class: "example" },
+  h("p", {}, word.example[0]), h("p", { class: "sub" }, word.example[1]));
+
 /** What a card shows: its English prompt and the answer side. */
 function cardContent(card, { person }) {
   const { word } = card;
@@ -129,6 +133,7 @@ function cardContent(card, { person }) {
         german(h("span", { class: `article-${word.article}` }, word.article), ` ${word.de}`),
         word.plural && sub(`Plural: die ${word.plural}`),
         sub(word.note),
+        exampleOf(word),
       ],
     };
   }
@@ -137,11 +142,11 @@ function cardContent(card, { person }) {
     const { present } = conjugate(word);
     return {
       prompt: english(presentPrompt(word, subject)),
-      body: [german(`${subject.de} ${present[subject.form]}`), table(present, subject.form), sub(word.note)],
+      body: [german(`${subject.de} ${present[subject.form]}`), table(present, subject.form), sub(word.note), exampleOf(word)],
     };
   }
 
-  return { prompt: english(word.en), body: [german(word.de), sub(word.note)] };
+  return { prompt: english(word.en), body: [german(word.de), sub(word.note), exampleOf(word)] };
 }
 
 function doneView(app) {

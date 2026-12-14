@@ -43,6 +43,15 @@ test("sentences name a topic that exists and words that exist", () => {
   }
 });
 
+test("examples are a German and an English sentence, never a sentence card's answer", () => {
+  const answers = new Set(data.sentences.map((s) => s.de));
+  for (const w of data.words.filter((w) => w.example)) {
+    assert.equal(w.example.length, 2, w.id);
+    assert.ok(w.example.every((s) => typeof s === "string" && s.length > 0), w.id);
+    assert.ok(!answers.has(w.example[0]), `${w.id}: example gives away a sentence card`);
+  }
+});
+
 // Past cards.
 
 test("the past is the one you'd say: simple past for sein, haben, modals; else Perfekt", () => {

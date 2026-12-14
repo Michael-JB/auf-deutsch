@@ -161,6 +161,8 @@ nav#tabs .icon-progress { stroke-width: 2.6; }
 .card.gender-das { background: color-mix(in srgb, var(--das) 10%, var(--surface)); border-color: color-mix(in srgb, var(--das) 35%, var(--border)); }
 .answer { border-top: 1px solid var(--border); margin-top: 20px; padding-top: 16px; display: grid; gap: 6px; }
 .german { font-size: 24px; }
+.example { margin-top: 10px; display: grid; gap: 2px; }
+.example p:first-child { font-style: italic; }
 .right { color: var(--right); }
 .wrong { color: var(--wrong); }
 

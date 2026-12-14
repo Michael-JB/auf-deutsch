@@ -23,13 +23,15 @@ Every card is English → German: say the German, tap *Show*, then *Forgot* or
   you (formal). Verbs only used with es ask "it".
 - A past card asks for the past you'd actually say: the simple past for sein,
   haben and the modal verbs (*wir waren*), the Perfekt for everything else.
+- Words show an example sentence under the answer, to see the word in use.
+  It is never asked.
 - A sentence shows its topic's rule under the answer. Close enough counts,
   e.g. another correct word order.
 
 ## When cards come up
 
 - Every card has its own memory (FSRS). It comes back when you'd be 90% likely
-  to remember it. *Forgot* brings it back three cards later; *Got it* the
+  to remember it. *Forgot* brings it back ten cards later; *Got it* the
   first time means you knew it already (about two weeks).
 - The next card is the due card you're most likely to have forgotten. When
   nothing is due, a new card: alternately the next word (in file order) and
@@ -50,7 +52,7 @@ so they come up next.
 {"id":"rechnung","pos":"noun","de":"Rechnung","article":"die","plural":"Rechnungen","en":"bill; invoice"},
 {"id":"fahren","pos":"verb","de":"fahren","en":"to drive; to go (by vehicle)","perfekt":"ist gefahren","present":"fährt","enPast":"drove; went (by vehicle)"},
 {"id":"kosten","pos":"verb","de":"kosten","en":"to cost","perfekt":"hat gekostet","enPast":"cost (past)","subject":"es"},
-{"id":"lecker","pos":"adj","de":"lecker","en":"tasty"},
+{"id":"lecker","pos":"adj","de":"lecker","en":"tasty","example":["Das Essen war sehr lecker.","The food was delicious."]},
 {"id":"trotzdem","pos":"other","de":"trotzdem","en":"nevertheless; anyway"},
 {"id":"keine-ahnung","pos":"phrase","de":"Keine Ahnung.","en":"No idea."}
 ```
@@ -66,6 +68,9 @@ so they come up next.
   (`src/conjugate.js`): check a new verb with `node -e` against `conjugate()`
   and add a truly irregular one to its `IRREGULAR` table.
 - `note` (optional): a short hint such as "+ Dativ".
+- `example`: `[German, English]`, one short everyday sentence using the word,
+  for every word but phrases. Shown, never asked, so any grammar is fine, but
+  it must not be the answer of a sentence card.
 
 **`sentences.json`**: practice sentences, in any order.
 

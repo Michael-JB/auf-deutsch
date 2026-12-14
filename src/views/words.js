@@ -3,6 +3,7 @@
 import { PERSON_LABELS, conjugate } from "../conjugate.js";
 import { h } from "../dom.js";
 import { cardStatus } from "../model.js";
+import { exampleOf } from "./practise.js";
 
 const FILTERS = ["all", "new", "learning", "known"];
 const view = { filter: "all", query: "" }; // kept between renders
@@ -65,7 +66,7 @@ export function wordView(app, id) {
     h("div", { class: "card" },
       h("p", { class: "english" }, word.en),
       h("div", { class: "answer" }, h("p", { class: "german" }, label(word)), forms,
-        word.note && h("p", { class: "sub" }, word.note)),
+        word.note && h("p", { class: "sub" }, word.note), exampleOf(word)),
     ),
     h("div", { class: "actions" }, h("button", { onclick: () => history.back() }, "Back")),
   );
