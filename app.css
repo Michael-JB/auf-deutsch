@@ -199,6 +199,7 @@ main > .view-in { animation: fade-in 0.2s ease-out; }
 .conjugation { border-collapse: collapse; margin-top: 8px; font-size: 15px; width: max-content; }
 .conjugation td { padding: 2px 16px 2px 0; color: var(--sub); }
 .conjugation tr.current td { color: var(--text); font-weight: 600; }
+.conjugation td.irregular { text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 4px; }
 
 .done { text-align: center; padding-top: 64px; display: grid; gap: 8px; }
 .big { font-size: 30px; font-weight: 700; }

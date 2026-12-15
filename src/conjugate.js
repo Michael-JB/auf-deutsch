@@ -93,14 +93,16 @@ function withParts(forms, { reflexive, prefix }) {
 }
 
 /**
- * @returns {{present: string[], perfekt: string[]|null, past: string[]|null}}
- *          six forms each, without the pronoun, in PERSONS order
+ * @returns {{present: string[], regular: string[], perfekt: string[]|null, past: string[]|null}}
+ *          six forms each, without the pronoun, in PERSONS order; `regular`
+ *          is what the present would be if the verb were regular
  */
 export function conjugate(word) {
   const parts = analyse(word);
   const irregular = IRREGULAR[parts.base];
   const erForm = word.present?.split(/\s+/)[0]; // "lädt ein" → "lädt"
   const present = withParts(irregular?.present ?? regularPresent(parts.base, erForm), parts);
+  const regular = withParts(regularPresent(parts.base), parts);
 
   let perfekt = null;
   const [aux, ...rest] = (word.perfekt ?? "").split(/\s+/);
@@ -110,7 +112,7 @@ export function conjugate(word) {
   }
 
   const past = irregular?.past && !parts.prefix ? withParts(irregular.past, parts) : null;
-  return { present, perfekt, past };
+  return { present, regular, perfekt, past };
 }
 
 /** "du gehst" etc. */

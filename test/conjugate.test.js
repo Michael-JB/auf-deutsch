@@ -35,3 +35,10 @@ test("Perfekt uses the right auxiliary; sein, haben and modals get a simple past
   assert.equal(conjugate({ de: "können", perfekt: "hat gekonnt" }).present[2], "kann");
   assert.equal(conjugate({ de: "machen", perfekt: "hat gemacht" }).past, null);
 });
+
+test("regular forms show which present forms are irregular", () => {
+  const odd = (word) => { const c = conjugate(word); return c.present.filter((f, i) => f !== c.regular[i]); };
+  assert.deepEqual(odd({ de: "fahren", present: "fährt", perfekt: "ist gefahren" }), ["fährst", "fährt"]);
+  assert.deepEqual(odd({ de: "können", perfekt: "hat gekonnt" }), ["kann", "kannst", "kann"]);
+  assert.deepEqual(odd({ de: "arbeiten", perfekt: "hat gearbeitet" }), []);
+});

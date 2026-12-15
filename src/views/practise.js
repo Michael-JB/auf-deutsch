@@ -109,9 +109,11 @@ function cardContent(card, { person }) {
   const english = (...text) => h("p", { class: "english" }, ...text);
   const german = (...text) => h("p", { class: "german" }, ...text);
   const sub = (text) => text && h("p", { class: "sub" }, text);
-  const table = (forms, current) => word.subject !== "es" && h("table", { class: "conjugation" },
+  // Forms that break the regular pattern are underlined, to be noticed.
+  const table = (forms, current, regular = forms) => word.subject !== "es" && h("table", { class: "conjugation" },
     PERSON_LABELS.map((label, j) =>
-      h("tr", { class: j === current ? "current" : null }, h("td", {}, label), h("td", {}, forms[j]))));
+      h("tr", { class: j === current ? "current" : null },
+        h("td", {}, label), h("td", { class: forms[j] !== regular[j] ? "irregular" : null }, forms[j]))));
 
   if (card.kind === "sentence") {
     return { prompt: english(word.en), body: [german(word.de), sub(word.rule)] };
@@ -144,10 +146,10 @@ function cardContent(card, { person }) {
   }
 
   if (word.pos === "verb") {
-    const { present } = conjugate(word);
+    const { present, regular } = conjugate(word);
     return {
       prompt: english(presentPrompt(word, subject)),
-      body: [german(`${subject.de} ${present[subject.form]}`), table(present, subject.form), sub(word.note), exampleOf(word)],
+      body: [german(`${subject.de} ${present[subject.form]}`), table(present, subject.form, regular), sub(word.note), exampleOf(word)],
     };
   }
 
