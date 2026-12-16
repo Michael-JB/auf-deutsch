@@ -1,4 +1,4 @@
-// Line icons for the tab bar, drawn on a 24×24 grid in the current text colour.
+// Line icons, drawn on a 24×24 grid in the current text colour.
 
 import { s } from "./dom.js";
 
@@ -25,6 +25,8 @@ const PATHS = {
   // Three bars rising.
   progress: ["M5 20v-6", "M12 20V5", "M19 20v-10"],
   settings: [gearPath(), "M12 9a3 3 0 1 0 0 6 3 3 0 1 0 0-6z"],
+  // An arrow curling back: go back a card.
+  undo: ["M9 14L4 9l5-5", "M4 9h10a6 6 0 0 1 0 12h-3"],
 };
 
 export function icon(name) {

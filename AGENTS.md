@@ -2,7 +2,8 @@
 
 ## Cards
 
-English prompt → say the German → tap to show → *Forgot* / *Got it*.
+English prompt → say the German → tap to show → *Forgot* / *Got it*. An
+arrow on the next card takes back the last answer.
 
 - **Word**: each entry in `data/words.json`. Nouns are said with their
   article. Verbs ask a random subject in natural English: *she goes* →

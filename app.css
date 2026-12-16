@@ -182,6 +182,9 @@ nav#tabs .icon-progress { stroke-width: 2.6; }
 /* Asking: the prompt large in the middle; tap the card to show the answer. */
 .card.asking { cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .card.asking .english { margin: auto 0; text-align: center; font-size: 34px; }
+.back-card { position: absolute; top: 12px; left: 12px; z-index: 1; width: 40px; height: 40px; min-height: 0; padding: 0; border-radius: 50%; border: 1px solid var(--border); background: none; color: var(--sub); display: grid; place-items: center; }
+.back-card .icon { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.actions button.was { outline: 2px dashed var(--sub); outline-offset: 2px; }
 .hint { text-align: center; color: var(--sub); font-size: 14px; padding-top: 20px; }
 
 /* Motion; the card motion itself is in src/motion.js. */

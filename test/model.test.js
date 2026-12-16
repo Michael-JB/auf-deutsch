@@ -69,3 +69,10 @@ test("every fifth card of the day is new while reviews are due", () => {
   assert.equal(nextCard(buildCards(words, [...base, ...today(3)]), later + 10).id, "gehen");
   assert.equal(nextCard(buildCards(words, [...base, ...today(4)]), later + 10).id, "gross");
 });
+
+test("an undone review is ignored", () => {
+  const r = review("haus", T0, "good");
+  const cards = buildCards(words, [r, { id: "u1", at: T0 + 1, device: "t", type: "undo", review: r.id }]);
+  assert.equal(cards.get("haus").memory, null);
+  assert.equal(nextCard(cards, T0 + 2).id, "haus");
+});

@@ -5,6 +5,7 @@
 import { PERSON_LABELS, conjugate } from "../conjugate.js";
 import { pastPrompt, presentPrompt, spokenPast, subjectByKey, subjectsFor } from "../cards.js";
 import { h } from "../dom.js";
+import { icon } from "../icons.js";
 import { nextCard } from "../model.js";
 import { lift, sparkle, tuck } from "../motion.js";
 import { dueTomorrow } from "../stats.js";
@@ -12,25 +13,30 @@ import { dueTomorrow } from "../stats.js";
 const RETRY_AFTER = 10; // a forgotten card comes back after this many others
 
 /**
- * app.session = { shown, retries: [{ card, at }], current, revealed, draw }
- * `retries` are forgotten cards to ask again once `shown` reaches `at`.
+ * app.session = { shown, retries: [{ card, at }], current, revealed, draw, retry, last }
+ * `retries` are forgotten cards to ask again once `shown` reaches `at`;
+ * `retry` is the entry the current card came from, if any.
+ * `last` is the previous answer, { card, draw, event, result }, which the back
+ * arrow takes back: one step only.
  * `draw` is the random part of the current card: { person }, a subject key, for a verb or
  * past card. It is kept so re-renders don't change it.
  * `revealing` fades the answer in on the next render only, so a re-render
  * (e.g. after a sync) doesn't replay it. `leaving` ignores taps during motion.
  */
-const newSession = () => ({ shown: 0, retries: [], current: null, revealed: false, draw: null, revealing: false, leaving: false });
+const newSession = () => ({ shown: 0, retries: [], current: null, revealed: false, draw: null, retry: null, last: null, revealing: false, leaving: false });
 
 function pickCard(app, s) {
   const retry = s.retries.find((r) => r.at <= s.shown);
   if (retry) {
     s.retries = s.retries.filter((r) => r !== retry);
+    s.retry = retry;
     return app.cards.get(retry.card);
   }
   const next = nextCard(app.cards, Date.now());
   if (next) return next;
   // Nothing else to show: bring a pending retry forward rather than stop.
   const pending = s.retries.shift();
+  s.retry = pending ?? null;
   return pending ? app.cards.get(pending.card) : null;
 }
 
@@ -38,6 +44,18 @@ function drawFor(card) {
   if (card.word.pos !== "verb") return {};
   const subjects = subjectsFor(card.word);
   return { person: subjects[Math.floor(Math.random() * subjects.length)].key };
+}
+
+/** Take back the last answer and show that card again, revealed. */
+async function goBack(app) {
+  const s = app.session;
+  const { card, draw, event, result } = s.last;
+  await app.record("undo", { review: event });
+  if (s.retry) s.retries.unshift(s.retry); // the skipped card is asked again later
+  if (result === "again") s.retries = s.retries.filter((r) => !(r.card === card && r.at === s.shown + RETRY_AFTER));
+  s.shown--;
+  Object.assign(s, { current: card, draw, revealed: true, revealing: true, retry: null, last: null, undone: result });
+  app.render();
 }
 
 /** Record the answer, then put the card back into the deck and show the next. */
@@ -48,10 +66,11 @@ async function answer(app, card, result, button) {
   const el = button.closest(".card");
   if (result === "good") sparkle(button);
   const extra = s.draw.person ? { person: s.draw.person } : {};
-  await Promise.all([lift(el), app.record("review", { card: card.id, result, ...extra })]);
+  const [, event] = await Promise.all([lift(el), app.record("review", { card: card.id, result, ...extra })]);
   s.shown++;
   if (result === "again") s.retries.push({ card: card.id, at: s.shown + RETRY_AFTER });
-  Object.assign(s, { current: null, revealed: false, draw: null, leaving: false });
+  s.last = { card: card.id, draw: s.draw, event: event.id, result };
+  Object.assign(s, { current: null, revealed: false, draw: null, retry: null, undone: null, leaving: false });
   el.remove();
   app.render();
   tuck(el, document.querySelector("#main .deck"));
@@ -71,14 +90,21 @@ export function practiseView(app) {
 
   const { prompt, body } = cardContent(card, s.draw);
   const reveal = () => {
-    Object.assign(s, { revealed: true, revealing: true });
+    Object.assign(s, { revealed: true, revealing: true, last: null });
     app.render();
   };
+  // Right after an answer, until this card is revealed: go back one card.
+  const back = !s.revealed && s.last && h("button", {
+    class: "back-card", "aria-label": "Go back to the last card",
+    onclick: (e) => { e.stopPropagation(); goBack(app); },
+  }, icon("undo"));
   const done = (result) => (e) => answer(app, card, result, e.currentTarget);
+  // After going back, the answer you gave before is outlined.
+  const was = (result) => (s.undone === result ? " was" : "");
   const controls = s.revealed
     ? h("div", { class: "actions" },
-      h("button", { onclick: done("again") }, "Forgot"),
-      h("button", { class: "primary", onclick: done("good") }, "Got it"))
+      h("button", { class: was("again").trim() || null, onclick: done("again") }, "Forgot"),
+      h("button", { class: `primary${was("good")}`, onclick: done("good") }, "Got it"))
     : h("p", { class: "hint" }, "Tap to show");
 
   // Once revealed, a noun's card is tinted by gender, to build an association.
@@ -96,7 +122,7 @@ export function practiseView(app) {
       h("div", { class: "back b2" }),
       h("div", { class: "back b1" }),
       h("div", { class: classes, ...tap },
-        h("div", { class: "face" }, prompt, s.revealed && h("div", { class: "answer" }, body), controls))));
+        back, h("div", { class: "face" }, prompt, s.revealed && h("div", { class: "answer" }, body), controls))));
 }
 
 /** A word's example sentence, German above English. Shown, never asked. */

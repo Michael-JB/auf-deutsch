@@ -6,6 +6,7 @@
 //   { type: "review", card, result, person? }
 //        result:  "again" (forgot) | "good" (remembered)
 //        person:  the person asked for a verb or past card (ich, du, …)
+//   { type: "undo", review }   takes back the review with that id
 // Event types and cards from earlier versions (add, hide, the old grammar
 // cards) are ignored.
 
@@ -43,9 +44,10 @@ export function buildCards(entries, events, { retention = 0.9 } = {}) {
     cards.set(id, { id, kind, word, requires, rank, memory: null, due: null, firstReviewAt: null, reviews: [] });
   });
 
+  const undone = new Set(events.filter((e) => e.type === "undo").map((e) => e.review));
   for (const e of [...events].sort(compareEvents)) {
     const card = cards.get(e.card);
-    if (!card || e.type !== "review" || !GRADE_FOR_RESULT[e.result]) continue;
+    if (!card || e.type !== "review" || !GRADE_FOR_RESULT[e.result] || undone.has(e.id)) continue;
     // Right on first sight means you knew it already: schedule it as Easy.
     const grade = !card.memory && e.result === "good" ? fsrs.Grade.EASY : GRADE_FOR_RESULT[e.result];
     card.memory = fsrs.review(card.memory, grade, e.at);
