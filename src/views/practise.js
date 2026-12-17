@@ -147,12 +147,12 @@ function cardContent(card, { person }) {
 
   const subject = person && subjectByKey(person);
   if (card.kind === "past") {
-    const { forms, simple } = spokenPast(word);
+    const { forms } = spokenPast(word);
     return {
       prompt: english(pastPrompt(word, subject)),
       body: [
         german(`${subject.de} ${forms[subject.form]}`),
-        sub(simple ? "Said in the simple past (Präteritum), not the Perfekt." : `Perfekt with ${forms[0].startsWith("bin") ? "sein" : "haben"}.`),
+        sub(word.de),
         table(forms, subject.form),
         sub(word.note),
       ],
@@ -175,7 +175,7 @@ function cardContent(card, { person }) {
     const { present, regular } = conjugate(word);
     return {
       prompt: english(presentPrompt(word, subject)),
-      body: [german(`${subject.de} ${present[subject.form]}`), table(present, subject.form, regular), sub(word.note), exampleOf(word)],
+      body: [german(`${subject.de} ${present[subject.form]}`), sub(word.de), table(present, subject.form, regular), sub(word.note), exampleOf(word)],
     };
   }
 
