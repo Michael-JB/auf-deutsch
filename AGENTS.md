@@ -8,8 +8,9 @@ arrow on the next card takes back the last answer.
 - **Word**: each entry in `data/words.json`. Nouns are said with their
   article. Verbs ask a random subject in natural English: *she goes* →
   sie geht.
-- **Past**: one per verb: *we went* → wir sind gegangen. Simple past for
-  sein, haben and modals, Perfekt for the rest.
+- **Past**: one per verb: *we went* → wir sind gegangen. Simple past where
+  that is what people say (sein, haben, werden, modals, wissen, denken),
+  Perfekt for the rest.
 - **Sentence**: each entry in `data/sentences.json`, with its topic's rule
   under the answer.
 

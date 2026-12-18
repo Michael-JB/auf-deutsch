@@ -1,8 +1,8 @@
 [
 {"id":"akkusativ","rule":"Akkusativ: the object of the verb. der → den, ein → einen, kein → keinen; die and das stay the same."},
 {"id":"modal","rule":"Modal verb second, the other verb at the end."},
-{"id":"past","rule":"haben or sein second, the participle at the end. sein, haben and the modal verbs use the simple past: war, hatte, musste."},
+{"id":"past","rule":"haben or sein second, the participle at the end. A few verbs use the simple past instead: war, hatte, wurde, musste, wusste, dachte."},
 {"id":"trennbar","rule":"Separable verb: the prefix goes to the end. After a modal verb it stays joined: muss … umsteigen."},
 {"id":"vokalwechsel","rule":"Some verbs change their vowel with du and er/sie/es: fahren → du fährst, er fährt; nehmen → du nimmst; sehen → du siehst."},
-{"id":"praeteritum","rule":"Simple past of sein, haben and the modal verbs: drop the umlaut, add -te (konnte, musste, durfte, hatte); sein → war. ich and er/sie/es are the same."}
+{"id":"praeteritum","rule":"Simple past of haben and the modal verbs: drop the umlaut, add -te (konnte, musste, durfte, hatte); sein → war, werden → wurde. ich and er/sie/es are the same."}
 ]

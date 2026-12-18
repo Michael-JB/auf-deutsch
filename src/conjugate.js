@@ -9,12 +9,14 @@ export const PERSONS = ["ich", "du", "er", "wir", "ihr", "Sie"];
 export const PERSON_LABELS = ["ich", "du", "er/sie/es", "wir", "ihr", "sie/Sie"];
 export const REFLEXIVE = ["mich", "dich", "sich", "uns", "euch", "sich"];
 
-// Present (and, where it is what people say, Präteritum) of irregular verbs.
+// Present of irregular verbs, and the Präteritum of verbs where that is what
+// people say (war, hatte, wurde, musste, wusste, dachte …).
 const IRREGULAR = {
   sein: { present: ["bin", "bist", "ist", "sind", "seid", "sind"], past: ["war", "warst", "war", "waren", "wart", "waren"] },
   haben: { present: ["habe", "hast", "hat", "haben", "habt", "haben"], past: ["hatte", "hattest", "hatte", "hatten", "hattet", "hatten"] },
-  werden: { present: ["werde", "wirst", "wird", "werden", "werdet", "werden"] },
-  wissen: { present: ["weiß", "weißt", "weiß", "wissen", "wisst", "wissen"] },
+  werden: { present: ["werde", "wirst", "wird", "werden", "werdet", "werden"], past: ["wurde", "wurdest", "wurde", "wurden", "wurdet", "wurden"] },
+  wissen: { present: ["weiß", "weißt", "weiß", "wissen", "wisst", "wissen"], past: ["wusste", "wusstest", "wusste", "wussten", "wusstet", "wussten"] },
+  denken: { past: ["dachte", "dachtest", "dachte", "dachten", "dachtet", "dachten"] },
   tun: { present: ["tue", "tust", "tut", "tun", "tut", "tun"] },
   können: { present: ["kann", "kannst", "kann", "können", "könnt", "können"], past: ["konnte", "konntest", "konnte", "konnten", "konntet", "konnten"] },
   müssen: { present: ["muss", "musst", "muss", "müssen", "müsst", "müssen"], past: ["musste", "musstest", "musste", "mussten", "musstet", "mussten"] },

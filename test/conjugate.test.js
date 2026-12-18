@@ -42,3 +42,9 @@ test("regular forms show which present forms are irregular", () => {
   assert.deepEqual(odd({ de: "können", perfekt: "hat gekonnt" }), ["kann", "kannst", "kann"]);
   assert.deepEqual(odd({ de: "arbeiten", perfekt: "hat gearbeitet" }), []);
 });
+
+test("werden, wissen and denken have the simple past people say", () => {
+  assert.equal(conjugate({ de: "werden", perfekt: "ist geworden" }).past[5], "wurden");
+  assert.equal(conjugate({ de: "wissen", perfekt: "hat gewusst" }).past[0], "wusste");
+  assert.equal(conjugate({ de: "denken", perfekt: "hat gedacht" }).past[2], "dachte");
+});

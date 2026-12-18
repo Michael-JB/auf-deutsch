@@ -1,7 +1,7 @@
 [
 {"id":"ich-brauche-einen-termin","topic":"akkusativ","en":"I need an appointment.","de":"Ich brauche einen Termin.","words":["brauchen","termin"]},
 {"id":"ich-kann-heute-nicht-kommen","topic":"modal","en":"I can't come today.","de":"Ich kann heute nicht kommen.","words":["koennen","heute","nicht","kommen"]},
-{"id":"wir-sind-nach-berlin-gefahren","topic":"past","en":"We went to Berlin. (by train)","de":"Wir sind nach Berlin gefahren.","words":["fahren"]},
+{"id":"wir-sind-nach-berlin-gefahren","topic":"past","en":"We went to Berlin. (by vehicle)","de":"Wir sind nach Berlin gefahren.","words":["fahren"]},
 {"id":"wo-warst-du-gestern","topic":"praeteritum","en":"Where were you yesterday?","de":"Wo warst du gestern?","words":["wo","sein-verb","gestern"]},
 {"id":"ich-stehe-um-sieben-auf","topic":"trennbar","en":"I get up at seven.","de":"Ich stehe um sieben auf.","words":["aufstehen"]},
 {"id":"er-faehrt-nach-hause","topic":"vokalwechsel","en":"He's driving home.","de":"Er fährt nach Hause.","words":["fahren","nach"]},
@@ -18,7 +18,7 @@
 {"id":"ich-rufe-dich-morgen-an","topic":"trennbar","en":"I'll call you tomorrow.","de":"Ich rufe dich morgen an.","words":["anrufen","morgen-adv"]},
 {"id":"er-spricht-sehr-gut-deutsch","topic":"vokalwechsel","en":"He speaks German very well.","de":"Er spricht sehr gut Deutsch.","words":["sprechen","sehr","gut","deutsch"]},
 {"id":"wir-kaufen-ein-auto","topic":"akkusativ","en":"We're buying a car.","de":"Wir kaufen ein Auto.","words":["kaufen","auto"]},
-{"id":"kannst-du-deutsch-sprechen","topic":"modal","en":"Can you speak German?","de":"Kannst du Deutsch sprechen?","words":["koennen","deutsch","sprechen"]},
+{"id":"kannst-du-das-lesen","topic":"modal","en":"Can you read that?","de":"Kannst du das lesen?","words":["koennen","lesen"]},
 {"id":"ich-habe-das-nicht-verstanden","topic":"past","en":"I didn't understand that.","de":"Ich habe das nicht verstanden.","words":["verstehen","nicht"]},
 {"id":"wir-durften-nicht-bleiben","topic":"praeteritum","en":"We weren't allowed to stay.","de":"Wir durften nicht bleiben.","words":["duerfen","nicht","bleiben"]},
 {"id":"wann-faengt-der-kurs-an","topic":"trennbar","en":"When does the course start?","de":"Wann fängt der Kurs an?","words":["wann","kurs","anfangen"]},
